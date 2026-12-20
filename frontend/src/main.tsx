@@ -26,3 +26,11 @@ createRoot(document.getElementById('root')).render(
     ) : app}
   </StrictMode >
 )
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Ignore registration errors so normal web app usage is unaffected.
+    });
+  });
+}
