@@ -64,7 +64,18 @@ const getAllQuizzes = async () => {
   }
 };
 
+/** Quiz list without questions or answers. */
+const getQuizSummaries = async () => {
+  try {
+    const response = await axiosInstance.get(API_PATHS.QUIZZES.GET_SUMMARIES);
+    return response.data;
+  } catch (error: any) {
+    throw error.response?.data || { message: 'Failed to fetch quizzes' };
+  }
+};
+
 const quizService = {
+  getQuizSummaries,
   getAllQuizzes,
   getQuizzesForDocument,
   getQuizzesForWorkspace,

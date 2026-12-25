@@ -1,127 +1,99 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Minus, Plus, Sparkles } from 'lucide-react';
 import Modal from './Modal';
 import Button from './Button';
+import Spinner from './Spinner';
 
 const MIN_LIMIT = 5;
 const MAX_LIMIT = 20;
+const PRESETS = [5, 10, 15, 20];
+const clamp = (value: number) => Math.min(Math.max(value, MIN_LIMIT), MAX_LIMIT);
 
-const GenerateQuantityModal = ({
+const STEP_BUTTON = 'press grid h-12 w-12 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:pointer-events-none disabled:opacity-40';
+
+interface GenerateQuantityModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (count: number) => void;
+  title?: string;
+  description?: string;
+  type?: 'flashcard' | 'quiz' | string;
+  defaultCount?: number;
+  generating?: boolean;
+}
+
+const GenerateQuantityModal: React.FC<GenerateQuantityModalProps> = ({
   isOpen,
   onClose,
   onConfirm,
   title = 'Generate Study Material',
   description = 'Select the quantity of items to generate. The limit is between 5 and 20.',
-  type = 'flashcard', // 'flashcard' | 'quiz'
+  type = 'flashcard',
   defaultCount = 5,
   generating = false,
 }) => {
-  const [count, setCount] = useState(() => {
-    return Math.min(Math.max(defaultCount, MIN_LIMIT), MAX_LIMIT);
-  });
+  const [count, setCount] = useState(() => clamp(defaultCount));
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
-    if (isOpen) {
-      setCount(Math.min(Math.max(defaultCount, MIN_LIMIT), MAX_LIMIT));
-    }
+    if (isOpen) setCount(clamp(defaultCount));
   }
-
-  const handleDecrement = () => {
-    setCount((prev) => Math.max(prev - 1, MIN_LIMIT));
-  };
-
-  const handleIncrement = () => {
-    setCount((prev) => Math.min(prev + 1, MAX_LIMIT));
-  };
-
-  const handleConfirm = () => {
-    const validCount = Math.min(Math.max(count, MIN_LIMIT), MAX_LIMIT);
-    onConfirm(validCount);
-  };
 
   const itemLabel = type === 'quiz' ? 'Questions' : 'Flashcards';
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} panelClassName="max-w-md w-full mx-auto p-5 sm:p-8">
-      <div className="space-y-6">
-        <p className="text-sm text-slate-600 leading-relaxed font-medium">
-          {description}
-        </p>
+    <Modal isOpen={isOpen} onClose={onClose} title={title} panelClassName="max-w-md p-5 sm:p-8">
+      <p className="text-sm font-medium leading-relaxed text-slate-600">{description}</p>
 
-        {/* Stepper Quantity Control */}
-        <div className="app-soft-panel p-6 flex flex-col items-center justify-center space-y-4 bg-slate-50/80 rounded-2xl border border-slate-200/80">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Number of {itemLabel}
-          </span>
-
-          <div className="flex items-center justify-center gap-6">
-            <button
-              type="button"
-              onClick={handleDecrement}
-              disabled={count <= MIN_LIMIT || generating}
-              className="h-12 w-12 rounded-xl flex items-center justify-center bg-white border border-slate-200 text-slate-700 shadow-sm transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-slate-200 disabled:hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              aria-label="Decrease quantity"
-            >
-              <Minus className="w-5 h-5" strokeWidth={2.5} />
-            </button>
-
-            <div className="flex flex-col items-center min-w-17.5">
-              <span className="text-4xl font-black text-slate-900 tracking-tight select-none">
-                {count}
-              </span>
-              <span className="text-xs text-slate-600 font-medium">
-                {count === 1 ? itemLabel.slice(0, -1) : itemLabel}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleIncrement}
-              disabled={count >= MAX_LIMIT || generating}
-              className="h-12 w-12 rounded-xl flex items-center justify-center bg-white border border-slate-200 text-slate-700 shadow-sm transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-slate-200 disabled:hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              aria-label="Increase quantity"
-            >
-              <Plus className="w-5 h-5" strokeWidth={2.5} />
-            </button>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold">
-            <span>Range limit: 5 – 20 items</span>
-          </div>
-        </div>
-
-        {/* Modal Actions */}
-        <div className="grid grid-cols-2 gap-3 pt-2">
-          <Button
+      <div className="my-6 flex flex-col items-center gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+        <div className="flex items-center justify-center gap-6">
+          <button
             type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={generating}
-            className="w-full"
+            onClick={() => setCount((current) => clamp(current - 1))}
+            disabled={count <= MIN_LIMIT || generating}
+            className={STEP_BUTTON}
+            aria-label="Decrease quantity"
           >
-            Cancel
-          </Button>
-          <Button
+            <Minus className="h-5 w-5" strokeWidth={2.5} />
+          </button>
+          <div className="min-w-20 text-center" aria-live="polite">
+            <span className="block text-5xl font-black leading-none tracking-tight tabular-nums text-slate-950">{count}</span>
+            <span className="mt-1 block text-xs font-semibold text-slate-600">{itemLabel}</span>
+          </div>
+          <button
             type="button"
-            onClick={handleConfirm}
-            disabled={generating}
-            className="w-full flex items-center justify-center gap-2 app-primary-action"
+            onClick={() => setCount((current) => clamp(current + 1))}
+            disabled={count >= MAX_LIMIT || generating}
+            className={STEP_BUTTON}
+            aria-label="Increase quantity"
           >
-            {generating ? (
-              <>
-                <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Generating...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                <span>Generate {type === 'quiz' ? 'Quiz' : 'Cards'}</span>
-              </>
-            )}
-          </Button>
+            <Plus className="h-5 w-5" strokeWidth={2.5} />
+          </button>
         </div>
+        <div className="flex gap-2">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setCount(preset)}
+              disabled={generating}
+              aria-pressed={count === preset}
+              aria-label={`Set to ${preset}`}
+              className={`press h-9 min-w-11 rounded-full px-3 text-xs font-bold ${count === preset ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-300'}`}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="secondary" onClick={onClose} disabled={generating}>Cancel</Button>
+        <Button onClick={() => onConfirm(clamp(count))} disabled={generating}>
+          {generating ? <Spinner inline className="text-white" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+          {generating ? 'Generating...' : `Generate ${type === 'quiz' ? 'Quiz' : 'Cards'}`}
+        </Button>
       </div>
     </Modal>
   );

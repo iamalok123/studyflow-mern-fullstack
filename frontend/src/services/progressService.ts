@@ -10,8 +10,18 @@ const getDashboardData = async () => {
   }
 };
 
+const logFocusSession = async (durationMinutes: number) => {
+  try {
+    const response = await axiosInstance.post(API_PATHS.PROGRESS.LOG_SESSION, { durationMinutes });
+    return response.data;
+  } catch (error: any) {
+    throw error.response?.data || { message: 'Failed to save focus session' };
+  }
+};
+
 const progressService = {
   getDashboardData,
+  logFocusSession,
 };
 
 export default progressService;

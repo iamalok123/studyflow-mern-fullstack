@@ -36,6 +36,9 @@ export const API_PATHS = {
         GET_MINDMAP: (documentId: string) => `/api/ai/mindmap/${documentId}`,
         GENERATE_SUMMARY: "/api/ai/generate-summary",
         STREAM_CHAT: "/api/ai/stream-chat",
+        STREAM_SUMMARY: "/api/ai/stream-summary",
+        STREAM_EXPLAIN: "/api/ai/stream-explain",
+        WORKSPACE_STREAM_SUMMARY: "/api/ai/workspace-stream-summary",
         EXPLAIN_CONCEPT: "/api/ai/explain-concept",
         GET_CHAT_HISTORY: (documentId: string) => `/api/ai/chat-history/${documentId}`,
         WORKSPACE_STREAM_CHAT: "/api/ai/workspace-stream-chat",
@@ -59,6 +62,8 @@ export const API_PATHS = {
 
     FLASHCARDS: {
         GET_ALL_FLASHCARD_SETS: "/api/flashcards",
+        GET_SUMMARIES: "/api/flashcards?view=summary",
+        GET_DUE: "/api/flashcards/due",
         GET_FLASHCARD_SET_BY_ID: (setId: string) => `/api/flashcards/set/${setId}`,
         GET_FLASHCARDS_FOR_DOC: (documentId: string) => `/api/flashcards/${documentId}`,
         GET_FLASHCARDS_FOR_WORKSPACE: (workspaceId: string) => `/api/flashcards/workspace/${workspaceId}`,
@@ -69,6 +74,7 @@ export const API_PATHS = {
 
     QUIZZES: {
         GET_ALL_QUIZZES: "/api/quizzes",
+        GET_SUMMARIES: "/api/quizzes?view=summary",
         GET_QUIZZES_FOR_DOC: (documentId: string) => `/api/quizzes/${documentId}`,
         GET_QUIZZES_FOR_WORKSPACE: (workspaceId: string) => `/api/quizzes/workspace/${workspaceId}`,
         GET_QUIZ_BY_ID: (id: string) => `/api/quizzes/quiz/${id}`,
@@ -79,5 +85,6 @@ export const API_PATHS = {
 
     PROGRESS: {
         GET_DASHBOARD: "/api/progress/dashboard",
+        LOG_SESSION: "/api/progress/sessions",
     },
 };

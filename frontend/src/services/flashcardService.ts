@@ -10,6 +10,26 @@ const getAllFlashcardSets = async () => {
     }
 };
 
+/** Deck list with counts only; the cards themselves are left out to keep the response small. */
+const getFlashcardSummaries = async () => {
+    try {
+        const response = await axiosInstance.get(API_PATHS.FLASHCARDS.GET_SUMMARIES);
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { message: 'Failed to fetch flashcard sets' };
+    }
+};
+
+/** Cards due for review across every deck, most overdue first. */
+const getDueCards = async () => {
+    try {
+        const response = await axiosInstance.get(API_PATHS.FLASHCARDS.GET_DUE);
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { message: 'Failed to fetch cards due for review' };
+    }
+};
+
 const getFlashcardsForDocument = async (documentId: string) => {
     try {
         const response = await axiosInstance.get(API_PATHS.FLASHCARDS.GET_FLASHCARDS_FOR_DOC(documentId));
@@ -73,6 +93,8 @@ const getFlashcardSetById = async (setId: string) => {
 
 const flashcardService = {
     getAllFlashcardSets,
+    getFlashcardSummaries,
+    getDueCards,
     getFlashcardSetById,
     getFlashcardsForDocument,
     getFlashcardsForWorkspace,

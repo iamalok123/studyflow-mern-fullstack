@@ -129,6 +129,93 @@ export interface IChatMessage {
   citations?: ICitation[];
 }
 
+export interface IActivityDay {
+  /** UTC calendar day, YYYY-MM-DD */
+  date: string;
+  count: number;
+}
+
+export interface IScorePoint {
+  _id: string;
+  title: string;
+  score: number;
+  completedAt: string;
+}
+
+/** Fields after `studyStreak` are absent on older API versions, so read them defensively. */
+export interface IDashboard {
+  overview: {
+    totalDocuments: number;
+    totalFlashcardSets: number;
+    totalFlashcards: number;
+    reviewedFlashcards: number;
+    starredFlashcards: number;
+    totalQuizzes: number;
+    completedQuizzes: number;
+    averageScore: number;
+    studyStreak: number;
+    dueFlashcards?: number;
+    masteredFlashcards?: number;
+  };
+  /** Last 84 days, oldest first, zero-filled. */
+  activity?: IActivityDay[];
+  /** Up to 12 most recent completed quizzes, oldest first. */
+  scoreTrend?: IScorePoint[];
+  focus?: { todayMinutes: number; weekMinutes: number };
+  recentActivity: { documents: any[]; quizzes: any[] };
+}
+
+interface ISourceRef {
+  _id: string;
+  title: string;
+}
+
+export interface IDeckSummary {
+  _id: string;
+  title: string;
+  documentId?: ISourceRef | null;
+  workspaceId?: ISourceRef | null;
+  cardCount: number;
+  reviewedCount: number;
+  starredCount: number;
+  masteredCount: number;
+  dueCount: number;
+  createdAt: string;
+}
+
+export interface IQuizSummary {
+  _id: string;
+  title: string;
+  documentId?: ISourceRef | null;
+  workspaceId?: ISourceRef | null;
+  score: number;
+  totalQuestions: number;
+  completedAt?: string | null;
+  createdAt: string;
+}
+
+export interface IDueCard {
+  _id: string;
+  setId: string;
+  setTitle: string;
+  question: string;
+  answer: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  isStarred: boolean;
+  reviewCount: number;
+  repetition: number;
+  interval: number;
+  easeFactor: number;
+  nextReviewDate?: string | null;
+}
+
+export interface IDueReview {
+  cards: IDueCard[];
+  totalDue: number;
+}
+
+export type StreamStage = "searching" | "reading" | "writing";
+
 export interface ApiResponse<T = any> {
   success: boolean;
   message?: string;
