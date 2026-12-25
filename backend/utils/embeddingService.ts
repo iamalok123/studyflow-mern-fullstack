@@ -1,41 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
-
-let _ai: GoogleGenAI | null = null;
-
-const getAI = (): GoogleGenAI => {
-  if (!_ai) {
-    if (!process.env.GEMINI_API_KEY) {
-      throw new Error("GEMINI_API_KEY is not set in environment variables.");
-    }
-    _ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  }
-  return _ai;
-};
-
-/**
- * Exponential backoff retry helper
- */
-const retryWithBackoff = async <T>(fn: () => Promise<T>, maxRetries = 3, baseDelay = 1000): Promise<T> => {
-  const RETRYABLE_STATUS_CODES = [429, 500, 503];
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await fn();
-    } catch (error: any) {
-      const statusCode = error?.status || error?.statusCode;
-      const isRetryable = RETRYABLE_STATUS_CODES.includes(statusCode) || error?.message?.includes("fetch");
-
-      if (attempt === maxRetries || !isRetryable) {
-        throw error;
-      }
-
-      const delay = baseDelay * Math.pow(2, attempt);
-      console.warn(`Embedding API returned ${statusCode || error?.message}. Retrying in ${delay}ms... (attempt ${attempt + 1}/${maxRetries})`);
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-  }
-  throw new Error("Embedding retry attempts exhausted");
-};
+import { getAI, isRateLimited, retryWithBackoff } from "./geminiClient.js";
+import { mapWithConcurrency } from "./concurrency.js";
+import { LruCache } from "./lruCache.js";
 
 const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
 
@@ -44,7 +9,8 @@ const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-
  */
 export const generateSingleEmbedding = async (
   text: string,
-  taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" = "RETRIEVAL_DOCUMENT"
+  taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" = "RETRIEVAL_DOCUMENT",
+  signal?: AbortSignal
 ): Promise<number[]> => {
   const ai = getAI();
   const trimmed = text.trim();
@@ -59,8 +25,10 @@ export const generateSingleEmbedding = async (
       config: {
         outputDimensionality: 768,
         taskType,
+        abortSignal: signal,
       },
-    })
+    }),
+    signal
   );
 
   // Extract vector values from response
@@ -77,62 +45,94 @@ export const generateSingleEmbedding = async (
   throw new Error("Failed to extract embedding vector from Gemini response");
 };
 
+const BATCH_SIZE = 20;
+const BATCH_CONCURRENCY = 3;
+/** Leaves room to fetch, chunk and save within the 60 seconds a serverless request gets. */
+const EMBEDDING_BUDGET_MS = 25_000;
+
+const embedBatch = async (texts: string[], signal: AbortSignal): Promise<number[][]> => {
+  try {
+    const response = await retryWithBackoff(() =>
+      getAI().models.embedContent({
+        model: EMBEDDING_MODEL,
+        contents: texts,
+        config: {
+          outputDimensionality: 768,
+          taskType: "RETRIEVAL_DOCUMENT",
+          abortSignal: signal,
+        },
+      }),
+      signal
+    );
+
+    if (response.embeddings?.length === texts.length) {
+      return response.embeddings.map((item) => item.values || new Array(768).fill(0));
+    }
+  } catch (batchErr) {
+    // One request per text would only use up more of a limit that is already reached
+    if (isRateLimited(batchErr) || signal.aborted) throw batchErr;
+    console.warn("Batch embedding failed. Falling back to sequential embedding:", batchErr);
+  }
+
+  // Fallback: embed individually if the batch failed or returned a different count
+  const vectors: number[][] = [];
+  for (const text of texts) {
+    vectors.push(await generateSingleEmbedding(text, "RETRIEVAL_DOCUMENT", signal));
+  }
+  return vectors;
+};
+
 /**
- * Generate embeddings for a batch of document chunks
- * Batches calls into chunks of up to 20 to avoid payload limits
+ * Generate embeddings for document chunks, in the order given.
+ * Sends batches of up to 20 texts (payload limit), a few batches at a time.
+ * Texts that could not be embedded within the time or rate limit come back as null.
  */
-export const generateDocumentEmbeddings = async (texts: string[]): Promise<number[][]> => {
+export const generateDocumentEmbeddings = async (
+  texts: string[],
+  budgetMs = EMBEDDING_BUDGET_MS
+): Promise<(number[] | null)[]> => {
   if (!texts || texts.length === 0) {
     return [];
   }
 
-  const ai = getAI();
-  const BATCH_SIZE = 20;
-  const results: number[][] = [];
-
+  const batches: string[][] = [];
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-    const batch = texts.slice(i, i + BATCH_SIZE).map((t) => t.trim() || " ");
-
-    try {
-      const response = await retryWithBackoff(() =>
-        ai.models.embedContent({
-          model: EMBEDDING_MODEL,
-          contents: batch,
-          config: {
-            outputDimensionality: 768,
-            taskType: "RETRIEVAL_DOCUMENT",
-          },
-        })
-      );
-
-      if (response.embeddings && response.embeddings.length === batch.length) {
-        for (const item of response.embeddings) {
-          results.push(item.values || new Array(768).fill(0));
-        }
-      } else {
-        // Fallback: Embed individually if batch response length mismatches
-        for (const singleText of batch) {
-          const vec = await generateSingleEmbedding(singleText, "RETRIEVAL_DOCUMENT");
-          results.push(vec);
-        }
-      }
-    } catch (batchErr) {
-      console.warn(`Batch embedding failed at index ${i}. Falling back to sequential embedding:`, batchErr);
-      for (const singleText of batch) {
-        const vec = await generateSingleEmbedding(singleText, "RETRIEVAL_DOCUMENT");
-        results.push(vec);
-      }
-    }
+    batches.push(texts.slice(i, i + BATCH_SIZE).map((t) => t.trim() || " "));
   }
 
-  return results;
+  const signal = AbortSignal.timeout(budgetMs);
+  let hasFailed = false;
+  const vectors = await mapWithConcurrency<string[], (number[] | null)[]>(
+    batches,
+    BATCH_CONCURRENCY,
+    async (batch) => {
+      if (!hasFailed && !signal.aborted) {
+        try {
+          return await embedBatch(batch, signal);
+        } catch (error) {
+          hasFailed = true;
+          console.error("Document embedding stopped early:", (error as Error)?.message || error);
+        }
+      }
+      return batch.map(() => null);
+    }
+  );
+  return vectors.flat();
 };
 
+const queryEmbeddingCache = new LruCache<string, number[]>(200);
+
 /**
- * Generate embedding for a search query
+ * Generate embedding for a search query. Repeated queries are served from memory.
  */
 export const generateQueryEmbedding = async (query: string): Promise<number[]> => {
-  return generateSingleEmbedding(query, "RETRIEVAL_QUERY");
+  const key = query.trim();
+  const cached = queryEmbeddingCache.get(key);
+  if (cached) return cached;
+
+  const embedding = await generateSingleEmbedding(key, "RETRIEVAL_QUERY");
+  queryEmbeddingCache.set(key, embedding);
+  return embedding;
 };
 
 /**

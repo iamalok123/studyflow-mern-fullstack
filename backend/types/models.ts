@@ -30,7 +30,7 @@ export interface IDocumentChunk extends Document {
   pageNumber: number;
   content: string;
   characterCount: number;
-  embedding: number[];
+  embedding?: number[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -146,6 +146,16 @@ export interface IQuiz extends Document {
   score: number;
   totalQuestions: number;
   completedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ── Study Session Interface ──
+export interface IStudySession extends Document {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  durationMinutes: number;
+  completedAt: Date;
   createdAt: Date;
   updatedAt: Date;
 }

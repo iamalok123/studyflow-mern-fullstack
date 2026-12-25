@@ -10,25 +10,8 @@ import { recursiveChunkText } from "../utils/textChunker.js";
 import { generateDocumentEmbeddings } from "../utils/embeddingService.js";
 import getCloudinary from "../config/cloudinary.js";
 import { isValidCloudinaryUrl, isValidCloudinaryPublicId } from "../utils/securityValidators.js";
-import mongoose, { Types } from "mongoose";
-
-const invalidateWorkspaceAiArtifacts = async (workspaceId: Types.ObjectId | string, userId: Types.ObjectId | string): Promise<void> => {
-  await Promise.all([
-    Workspace.updateOne(
-      { _id: workspaceId, userId },
-      {
-        $set: {
-          summary: "",
-          summaryGeneratedAt: null,
-          mindmap: null,
-        },
-      }
-    ),
-    Flashcard.deleteMany({ workspaceId, userId }),
-    Quiz.deleteMany({ workspaceId, userId }),
-    ChatHistory.deleteMany({ workspaceId, userId }),
-  ]);
-};
+import { invalidateWorkspaceAiArtifacts } from "../utils/workspaceArtifacts.js";
+import mongoose from "mongoose";
 
 // @desc    Get Cloudinary signature for direct upload
 // @route   GET /api/documents/upload-signature
@@ -209,12 +192,18 @@ export const uploadDocument = async ( req: Request, res: Response, next: NextFun
           pageNumber: chunk.pageNumber || 1,
           content: chunk.content,
           characterCount: chunk.characterCount || chunk.content.length,
-          embedding: embeddings[index] || new Array(768).fill(0),
+          embedding: embeddings[index] ?? undefined,
         }));
 
         await DocumentChunk.insertMany(chunkDocuments);
+
+        // Still searchable by keyword, see vectorSearchService
+        if (embeddings.some((embedding) => !embedding)) {
+          document.vectorStatus = "failed";
+          await document.save();
+        }
       } catch (embedError: any) {
-        console.error("Vector embedding failed during upload:", embedError?.message || embedError);
+        console.error("Indexing failed during upload:", embedError?.message || embedError);
         document.vectorStatus = "failed";
         await document.save();
       }
@@ -232,9 +221,12 @@ export const uploadDocument = async ( req: Request, res: Response, next: NextFun
       }
     }
 
+    // The text can be megabytes and the client already has it
+    const { extractedText: _extractedText, ...documentData } = document.toObject();
+
     res.status(201).json({
       success: true,
-      data: document,
+      data: documentData,
       message,
     });
   } catch (error) {
@@ -251,46 +243,31 @@ export const getDocuments = async ( req: Request, res: Response, next: NextFunct
       return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
     }
 
-    const documents = await Document.aggregate([
-      {
-        $match: {
-          userId: new mongoose.Types.ObjectId(req.user._id as Types.ObjectId),
-        },
-      },
-      {
-        $lookup: {
-          from: "flashcards",
-          localField: "_id",
-          foreignField: "documentId",
-          as: "flashcardSets",
-        },
-      },
-      {
-        $lookup: {
-          from: "quizzes",
-          localField: "_id",
-          foreignField: "documentId",
-          as: "quizzes",
-        },
-      },
-      {
-        $addFields: {
-          flashcardCount: { $size: "$flashcardSets" },
-          quizCount: { $size: "$quizzes" },
-        },
-      },
-      {
-        $project: {
-          extractedText: 0,
-          chunks: 0,
-          flashcardSets: 0,
-          quizzes: 0,
-        },
-      },
-      {
-        $sort: { uploadDate: -1 },
-      },
+    const userId = req.user._id;
+    const countByDocument = [
+      { $match: { userId, documentId: { $ne: null } } },
+      { $group: { _id: "$documentId", count: { $sum: 1 } } },
+    ];
+
+    const [userDocuments, flashcardCounts, quizCounts] = await Promise.all([
+      Document.find({ userId })
+        .select("-extractedText -chunks -mindmap")
+        .sort({ uploadDate: -1 })
+        .lean(),
+      Flashcard.aggregate(countByDocument),
+      Quiz.aggregate(countByDocument),
     ]);
+
+    const toCountMap = (rows: any[]) =>
+      new Map<string, number>(rows.map((row) => [String(row._id), row.count]));
+    const flashcardCountMap = toCountMap(flashcardCounts);
+    const quizCountMap = toCountMap(quizCounts);
+
+    const documents = userDocuments.map((document) => ({
+      ...document,
+      flashcardCount: flashcardCountMap.get(String(document._id)) ?? 0,
+      quizCount: quizCountMap.get(String(document._id)) ?? 0,
+    }));
 
     res.status(200).json({
       success: true,
@@ -311,10 +288,16 @@ export const getDocument = async ( req: Request, res: Response, next: NextFuncti
       return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
     }
 
-    const document = await Document.findOne({
-      _id: req.params.id,
-      userId: req.user._id,
-    });
+    const documentId = req.params.id as string;
+    const userId = req.user._id;
+    const lastAccessed = new Date();
+
+    const [document, flashcardCount, quizCount] = await Promise.all([
+      Document.findOne({ _id: documentId, userId }).select("-extractedText -chunks").lean(),
+      Flashcard.countDocuments({ documentId, userId }),
+      Quiz.countDocuments({ documentId, userId }),
+      Document.updateOne({ _id: documentId, userId }, { $set: { lastAccessed } }),
+    ]);
 
     if (!document) {
       return res.status(404).json({
@@ -324,21 +307,9 @@ export const getDocument = async ( req: Request, res: Response, next: NextFuncti
       });
     }
 
-    const [flashcards, quizzes] = await Promise.all([
-      Flashcard.countDocuments({ documentId: document._id, userId: req.user._id }),
-      Quiz.countDocuments({ documentId: document._id, userId: req.user._id }),
-    ]);
-
-    document.lastAccessed = new Date();
-    await document.save();
-
-    const documentData: any = document.toObject();
-    documentData.flashcardCount = flashcards;
-    documentData.quizCount = quizzes;
-
     res.status(200).json({
       success: true,
-      data: documentData,
+      data: { ...document, lastAccessed, flashcardCount, quizCount },
     });
   } catch (error) {
     next(error);
@@ -357,7 +328,7 @@ export const deleteDocument = async ( req: Request, res: Response, next: NextFun
     const document = await Document.findOne({
       _id: req.params.id,
       userId: req.user._id,
-    });
+    }).select("cloudinaryPublicId");
 
     if (!document) {
       return res.status(404).json({

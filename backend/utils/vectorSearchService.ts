@@ -3,6 +3,7 @@ import DocumentChunk from "../models/DocumentChunk.js";
 import Document from "../models/Document.js";
 import { generateQueryEmbedding, cosineSimilarity } from "./embeddingService.js";
 import { calculateBM25Score, combineHybridScores } from "./bm25.js";
+import { recursiveChunkText } from "./textChunker.js";
 
 export interface VectorSearchResult {
   _id: string | Types.ObjectId;
@@ -29,6 +30,30 @@ export interface SearchOptions {
   vectorWeight?: number;
 }
 
+/** Embeds the query, or returns [] when the API can't, so search continues by keyword. */
+const embedQuery = async (query: string): Promise<number[]> => {
+  try {
+    return await generateQueryEmbedding(query);
+  } catch (error) {
+    console.warn("Query embedding failed, searching by keyword:", (error as Error)?.message || error);
+    return [];
+  }
+};
+
+/** Chunks of documents that were never indexed, cut from their stored text. */
+const chunkStoredText = async (filter: Record<string, any>): Promise<any[]> => {
+  const documents = await Document.find(filter).select("extractedText").lean();
+  return documents.flatMap((document) =>
+    recursiveChunkText(document.extractedText || "", 1500, 200).map((chunk) => ({
+      _id: `${document._id}-${chunk.chunkIndex}`,
+      content: chunk.content,
+      chunkIndex: chunk.chunkIndex,
+      pageNumber: chunk.pageNumber,
+      documentId: document._id,
+    }))
+  );
+};
+
 /**
  * Searches for relevant document chunks using Hybrid RAG Search:
  * Combines dense semantic vector similarity with BM25 lexical keyword matching
@@ -50,7 +75,7 @@ export const searchSimilarChunks = async ({
   }
 
   // 1. Generate query embedding vector (768-dim) for semantic search
-  const queryVector = searchMode !== "keyword" ? await generateQueryEmbedding(query) : [];
+  const queryVector = searchMode !== "keyword" ? await embedQuery(query) : [];
 
   const userObjectId = typeof userId === "string" ? new Types.ObjectId(userId) : userId;
   const docObjectId = documentId
@@ -78,6 +103,19 @@ export const searchSimilarChunks = async ({
     filter.documentId = { $in: docObjectIds };
   } else if (wsObjectId) {
     filter.workspaceId = { $eq: wsObjectId };
+  }
+
+  // The same scope, as ordinary queries
+  const scope: Record<string, any> = { userId: userObjectId };
+  const documentScope: Record<string, any> = { userId: userObjectId };
+  if (docObjectId) {
+    scope.documentId = docObjectId;
+    documentScope._id = docObjectId;
+  } else if (docObjectIds) {
+    scope.documentId = { $in: docObjectIds };
+    documentScope._id = { $in: docObjectIds };
+  } else if (wsObjectId) {
+    scope.workspaceId = wsObjectId;
   }
 
   // 2. Attempt Atlas Vector Search (if semantic vector search is active)
@@ -133,6 +171,17 @@ export const searchSimilarChunks = async ({
           };
         });
 
+        // Vector search can't see chunks without an embedding, so match those by keyword
+        if (await Document.exists({ ...documentScope, vectorStatus: "failed" })) {
+          const unembedded = await DocumentChunk.find({ ...scope, embedding: { $exists: false } })
+            .select("content chunkIndex pageNumber documentId workspaceId")
+            .lean();
+          for (const chunk of unembedded) {
+            const lexicalScore = calculateBM25Score(query, chunk.content);
+            hybridResults.push({ ...chunk, score: lexicalScore, vectorScore: 0, lexicalScore });
+          }
+        }
+
         // Filter by minScore and sort descending
         const rankedResults = hybridResults
           .filter((item) => item.score >= minScore)
@@ -141,7 +190,7 @@ export const searchSimilarChunks = async ({
 
         if (rankedResults.length > 0) {
           const docIds = Array.from(new Set(rankedResults.map((r) => r.documentId.toString())));
-          const docs = await Document.find({ _id: { $in: docIds } }).select("title");
+          const docs = await Document.find({ _id: { $in: docIds } }).select("title").lean();
           const titleMap = new Map(docs.map((d) => [d._id.toString(), d.title]));
 
           return rankedResults.map((r) => ({
@@ -156,20 +205,15 @@ export const searchSimilarChunks = async ({
   }
 
   // 3. Fallback: In-Memory Hybrid Search (Vector Cosine + BM25 Lexical)
-  const fallbackQuery: Record<string, any> = { userId: userObjectId };
-  if (docObjectId) {
-    fallbackQuery.documentId = docObjectId;
-  } else if (docObjectIds && docObjectIds.length > 0) {
-    fallbackQuery.documentId = { $in: docObjectIds };
-  } else if (wsObjectId) {
-    fallbackQuery.workspaceId = wsObjectId;
-  }
-
-  const candidateChunks = await DocumentChunk.find(fallbackQuery)
-    .select("content chunkIndex pageNumber documentId workspaceId embedding")
+  // Embeddings are most of a chunk's size, so they are only loaded when there is something to compare
+  let candidateChunks: any[] = await DocumentChunk.find(scope)
+    .select(`content chunkIndex pageNumber documentId workspaceId${queryVector.length > 0 ? " embedding" : ""}`)
     .lean();
 
-  if (!candidateChunks || candidateChunks.length === 0) {
+  if (candidateChunks.length === 0 && documentScope._id) {
+    candidateChunks = await chunkStoredText(documentScope);
+  }
+  if (candidateChunks.length === 0) {
     return [];
   }
 
@@ -179,12 +223,13 @@ export const searchSimilarChunks = async ({
     const lexicalScore = calculateBM25Score(query, chunk.content);
 
     let vectorScore = 0;
-    if (searchMode !== "keyword" && queryVector.length > 0 && chunk.embedding && chunk.embedding.length > 0) {
+    const isComparable = queryVector.length > 0 && chunk.embedding?.length > 0;
+    if (isComparable) {
       vectorScore = cosineSimilarity(queryVector, chunk.embedding);
     }
 
     let finalScore = 0;
-    if (searchMode === "keyword") {
+    if (searchMode === "keyword" || !isComparable) {
       finalScore = lexicalScore;
     } else if (searchMode === "vector") {
       finalScore = vectorScore;
@@ -211,10 +256,16 @@ export const searchSimilarChunks = async ({
   scoredCandidates.sort((a, b) => b.score - a.score);
   const topChunks = scoredCandidates.slice(0, limit);
 
+  // "What is this about?" shares no keyword with the text; the opening pages answer it best
+  if (topChunks.length === 0 && searchMode === "hybrid" && !candidateChunks.some((chunk) => chunk.embedding?.length > 0)) {
+    const opening = [...candidateChunks].sort((a, b) => a.chunkIndex - b.chunkIndex).slice(0, limit);
+    topChunks.push(...opening.map(({ embedding: _embedding, ...chunk }) => ({ ...chunk, score: 0 })));
+  }
+
   // Enrich with document titles
   if (topChunks.length > 0) {
     const docIds = Array.from(new Set(topChunks.map((r) => r.documentId.toString())));
-    const docs = await Document.find({ _id: { $in: docIds } }).select("title");
+    const docs = await Document.find({ _id: { $in: docIds } }).select("title").lean();
     const titleMap = new Map(docs.map((d) => [d._id.toString(), d.title]));
 
     for (const chunk of topChunks) {
