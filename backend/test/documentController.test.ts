@@ -93,6 +93,39 @@ describe("Document Controller Unit Tests", () => {
     });
   });
 
+  describe("Uploading a PDF without readable text", () => {
+    it("saves the document instead of failing", async () => {
+      vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
+      const { default: Document } = await import("../models/Document.js");
+      const insertOne = vi.spyOn(Document.collection, "insertOne").mockResolvedValue({ acknowledged: true } as any);
+      const { uploadDocument } = await import("../controllers/documentController.js");
+      const res: any = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+      const next = vi.fn();
+
+      await uploadDocument(
+        {
+          user: { _id: "0123456789abcdef01234567" },
+          body: {
+            title: "Scanned notes",
+            cloudinaryUrl: "https://res.cloudinary.com/demo/image/upload/v1/studyflow/documents/scan.pdf",
+            cloudinaryPublicId: "studyflow/documents/scan",
+            fileName: "scan.pdf",
+            fileSize: 1000,
+            extractedText: "",
+          },
+        } as any,
+        res,
+        next
+      );
+
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(insertOne.mock.calls[0][0]).toMatchObject({ status: "Ready", vectorStatus: "no_text", totalChunks: 0 });
+      insertOne.mockRestore();
+      vi.unstubAllEnvs();
+    });
+  });
+
   describe("Document Retrieval & Access", () => {
     it("should reject getDocument without authenticated user", async () => {
       const mockReq: any = { user: undefined, params: { id: "doc123" } };

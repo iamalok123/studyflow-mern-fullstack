@@ -93,7 +93,6 @@ export const uploadDocument = async ( req: Request, res: Response, next: NextFun
     }
 
     let extractedText = clientExtractedText || "";
-    let status: "Processing" | "Ready" | "Failed" | "no_text" = "Ready";
     let message = "Document uploaded and indexed into vector database successfully.";
 
     // Tier 2 Fallback: If client says it might be a scanned PDF and requests server extraction
@@ -155,7 +154,6 @@ export const uploadDocument = async ( req: Request, res: Response, next: NextFun
       : [];
 
     if (rawChunks.length === 0) {
-      status = "no_text" as any;
       message = "Document uploaded, but no readable text could be extracted. AI features may not work.";
     }
 
@@ -175,7 +173,7 @@ export const uploadDocument = async ( req: Request, res: Response, next: NextFun
       totalChunks: rawChunks.length,
       vectorStatus: rawChunks.length > 0 ? "indexed" : "no_text",
       chunks: [],
-      status: status as any,
+      status: "Ready", // the PDF can be read even without text; vectorStatus records that
     });
 
     // 2. Generate embeddings and store in DocumentChunk collection

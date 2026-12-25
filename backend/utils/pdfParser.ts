@@ -27,7 +27,8 @@ export const extractTextFromPDF = async (pdfBuffer: Buffer): Promise<{ text: str
       });
     };
 
-    const data = await (pdf as any)(pdfBuffer, { pagerender: renderPage });
+    // Small Buffers share memory, which makes pdf.js fail at random with "bad XRef entry"
+    const data = await (pdf as any)(new Uint8Array(pdfBuffer), { pagerender: renderPage });
 
     return {
       text: data.text,
