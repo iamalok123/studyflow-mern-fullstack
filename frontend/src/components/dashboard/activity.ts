@@ -1,0 +1,33 @@
+import type { IDashboard } from '../../types/models';
+
+export interface ActivityItem {
+  id: string;
+  kind: 'document' | 'quiz';
+  title: string;
+  at: string;
+  path: string;
+  /** A quiz that was generated but not taken yet. */
+  isOpenQuiz: boolean;
+}
+
+/** Documents and quizzes in one list, latest first. */
+export const toActivity = (recent: IDashboard['recentActivity'] | undefined): ActivityItem[] => [
+  ...(recent?.documents ?? []).map((item): ActivityItem => ({
+    id: item._id,
+    kind: 'document',
+    title: item.title,
+    at: item.lastAccessed,
+    path: `/documents/${item._id}`,
+    isOpenQuiz: false,
+  })),
+  ...(recent?.quizzes ?? []).map((item): ActivityItem => ({
+    id: item._id,
+    kind: 'quiz',
+    title: item.title,
+    at: item.completedAt || item.createdAt,
+    path: item.completedAt ? `/quizzes/${item._id}/results` : `/quizzes/${item._id}`,
+    isOpenQuiz: !item.completedAt,
+  })),
+].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+
+export const hasMastery = ({ overview }: IDashboard) => overview.totalFlashcards > 0 || overview.completedQuizzes > 0;
