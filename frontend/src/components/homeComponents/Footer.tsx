@@ -50,8 +50,8 @@ const Footer = () => {
             <div className="max-w-300 mx-auto pt-6 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-3 text-xs text-slate-500">
                 <p>© 2026 StudyFlow. All rights reserved.</p>
                 <div className="flex gap-5">
-                    <a href="#" className="hover:text-emerald-600 transition-colors font-medium">Privacy Policy</a>
-                    <a href="#" className="hover:text-emerald-600 transition-colors font-medium">Terms of Service</a>
+                    <Link to="/privacy" className="hover:text-emerald-600 transition-colors font-medium">Privacy Policy</Link>
+                    <Link to="/terms" className="hover:text-emerald-600 transition-colors font-medium">Terms of Service</Link>
                 </div>
             </div>
         </footer>
