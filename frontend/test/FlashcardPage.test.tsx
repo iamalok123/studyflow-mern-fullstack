@@ -186,7 +186,54 @@ describe("Frontend FlashcardPage Component Tests", () => {
     fireEvent.keyDown(window, { key: "?" });
 
     await waitFor(() => {
-      expect(screen.getByText("⚡ Keyboard Shortcuts")).toBeDefined();
+      expect(screen.getByText("Keyboard Shortcuts")).toBeDefined();
     });
+  });
+
+  it("keeps showing a card after the last one in the due list is rated", async () => {
+    const past = new Date(Date.now() - 3600 * 1000).toISOString();
+    const cards = mockSet.cards.map((card) => ({ ...card, nextReviewDate: past }));
+    (flashcardService.getFlashcardSetById as any).mockResolvedValue({ data: { ...mockSet, _id: "set_due", cards } });
+    (flashcardService.reviewFlashcard as any).mockResolvedValueOnce({
+      success: true,
+      card: { ...cards[1], nextReviewDate: new Date(Date.now() + 86400 * 1000).toISOString() },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/flashcards/set/set_due"]}>
+        <Routes>
+          <Route path="/flashcards/set/:setId" element={<FlashcardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByText(/Due for Review \(2\)/));
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText("What is myelin sheath?")).toBeDefined();
+    fireEvent.click(screen.getByText("Good"));
+
+    await screen.findByText(/Due for Review \(1\)/);
+    expect(screen.getByText("What is an action potential?")).toBeDefined();
+  });
+
+  it("moves through every card with Next and wraps round", async () => {
+    const cards = [...mockSet.cards, { ...mockSet.cards[0], _id: "card_3", question: "What is a synapse?" }];
+    (flashcardService.getFlashcardSetById as any).mockResolvedValue({ data: { ...mockSet, _id: "set_three", cards } });
+
+    render(
+      <MemoryRouter initialEntries={["/flashcards/set/set_three"]}>
+        <Routes>
+          <Route path="/flashcards/set/:setId" element={<FlashcardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByText("What is an action potential?");
+    const next = () => fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    next();
+    next();
+    expect(screen.getByText("What is a synapse?")).toBeDefined();
+    next();
+    expect(screen.getByText("What is an action potential?")).toBeDefined();
   });
 });

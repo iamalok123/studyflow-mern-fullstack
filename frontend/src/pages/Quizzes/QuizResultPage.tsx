@@ -1,262 +1,131 @@
-import React, { useState, useEffect } from 'react'
-import { useParams, Link, useLocation } from 'react-router-dom'
-import quizService from '../../services/quizService'
-import PageHeader from '../../components/common/PageHeader'
-import Spinner from '../../components/common/Spinner'
-import toast from 'react-hot-toast';
-import { ArrowLeft, CheckCircle2, XCircle, Trophy, Target, BookOpen } from 'lucide-react'
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import quizService from '../../services/quizService';
+import PageHeader from '../../components/common/PageHeader';
+import EmptyState from '../../components/common/EmptyState';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
+import FilterPills from '../../components/ui/FilterPills';
+import ProgressRing from '../../components/ui/ProgressRing';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { errorMessage } from '../../lib/format';
+import QuestionReview, { type QuestionResult } from './QuestionReview';
+import { quizBackLink } from './quizBackLink';
 
-const QuizResultPage = () => {
-  const { quizId } = useParams();
-  const location = useLocation();
-  const fromContext = location.state?.from || 'sidebar';
+const headline = (score: number) => {
+  if (score >= 90) return 'Outstanding work';
+  if (score >= 70) return 'Good work';
+  if (score >= 50) return 'A solid start';
+  return 'Worth another pass';
+};
 
-  const [results, setResults] = useState(null);
-  const [loading, setLoading] = useState(false);
+const Results: React.FC<{ quiz: any; results: QuestionResult[] }> = ({ quiz, results }) => {
+  const [filter, setFilter] = useState<'all' | 'mistakes'>('all');
+  const mistakes = results.filter((result) => !result.isCorrect);
+  const correct = results.length - mistakes.length;
+  const shown = filter === 'mistakes' ? mistakes : results;
 
-  useEffect(() => {
-    const fetchResults = async () => {
-      try {
-        setLoading(true);
-        const response = await quizService.getQuizResults(quizId);
-        setResults(response);
-      } catch (error) {
-        toast.error(error.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchResults();
-  }, [quizId]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Spinner />
-      </div>
-    );
-  }
-
-  if (!results || !results.data || !results.data.quiz || !results.data.detailedResults) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className='text-center'>
-          <p className="text-slate-600 text-lg">No results found</p>
-        </div>
-      </div>
-    )
-  }
-
-  const { data: { quiz, detailedResults } } = results;
-  const score = quiz.score;
-  const totalQuestions = detailedResults.length;
-  const correctAnswers = detailedResults.filter((result) => result.isCorrect).length;
-  const incorrectAnswers = totalQuestions - correctAnswers;
-
-  const getScoreColor = (score) => {
-    if (score >= 80) return 'from-emerald-500 to-teal-500';
-    if (score >= 60) return 'from-amber-500 to-orange-500';
-    return 'from-red-500 to-rose-500';
+  // Jumping to a question the filter hides has to show it first.
+  const jumpTo = (result: QuestionResult) => {
+    if (result.isCorrect) setFilter('all');
+    requestAnimationFrame(() => document.getElementById(`question-${result.questionIndex + 1}`)?.scrollIntoView({ behavior: 'smooth' }));
   };
-
-  const getScoreMessage = (score) => {
-    if (score >= 90) return 'Outstanding Performance!';
-    if (score >= 80) return 'Excellent Performance!';
-    if (score >= 70) return 'Good Performance!';
-    if (score >= 60) return 'Not bad !';
-    return 'Keep practicing! Consistency is the key to success.';
-  };
-
-  const backTarget = fromContext === 'workspace' && quiz?.workspace?._id
-    ? `/workspaces/${quiz.workspace._id}`
-    : fromContext === 'document' && quiz?.document?._id
-      ? `/documents/${quiz.document._id}`
-      : '/quizzes';
-  const backLabel = fromContext === 'workspace' ? 'Back to Workspace' : fromContext === 'document' ? 'Back to Document' : 'Back to Quizzes';
 
   return (
-    <div className='app-page max-w-5xl'>
-      {/* Back Button */}
-      <div className='mb-6'>
-        <Link
-          to={backTarget}
-          className="group inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-emerald-600 transition-colors duration-200"
-        >
-          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform duration-200" strokeWidth={2.5} />
-          {backLabel}
-        </Link>
-      </div>
-
-      <PageHeader
-        title={`${quiz.title || 'Quiz'} Results`}
-      />
-
-      {/* Score Card */}
-      <div className='app-panel p-8 mb-8'>
-        <div className='text-center space-y-6'>
-          <div className='inline-flex items-center justify-center h-15 w-15 app-muted-icon-tile'>
-            <Trophy className="h-7 w-7 text-emerald-700" strokeWidth={2} />
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold text-slate-700 uppercase tracking-tight mb-2">Your Score</p>
-            <div className={`inline-block text-5xl font-bold bg-linear-to-br ${getScoreColor(score)} bg-clip-text text-transparent mb-2`}>
-              {score}%
-            </div>
-            <p className="text-lg font-medium text-slate-800">
-              {getScoreMessage(score)}
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className='flex items-center justify-center gap-4 pt-4'>
-            <div className='flex items-center gap-2 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl'>
-              <Target className='h-4 w-4 text-slate-700' strokeWidth={2} />
-              <span className='text-md font-semibold text-slate-900'>
-                {totalQuestions} Total
-              </span>
-            </div>
-
-            <div className='flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl'>
-              <CheckCircle2 className='h-4 w-4 text-emerald-600' strokeWidth={2} />
-              <span className='text-sm font-semibold text-emerald-900'>
-                {correctAnswers} Correct
-              </span>
-            </div>
-
-            <div className='flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-200 rounded-xl'>
-              <XCircle className='h-4 w-4 text-red-600' strokeWidth={2} />
-              <span className='text-sm font-semibold text-red-800'>
-                {incorrectAnswers} Incorrect
-              </span>
-            </div>
+    <>
+      <PageHeader title={`${quiz.title || 'Quiz'} Results`} />
+      <section className="app-panel mb-8 flex flex-col items-center gap-6 p-6 sm:flex-row sm:gap-8 sm:p-8">
+        <ProgressRing value={quiz.score} label="Score" size={148} stroke={12} color="var(--color-quiz)">
+          <AnimatedNumber value={quiz.score} suffix="%" className="text-3xl font-black text-slate-950" />
+        </ProgressRing>
+        <div className="min-w-0 flex-1 text-center sm:text-left">
+          <h2 className="text-2xl font-black text-slate-950">{headline(quiz.score)}</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {correct} of {results.length} correct
+            {mistakes.length > 0 && '. The questions you missed are worth reading first.'}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+            {results.map((result, index) => (
+              <button
+                key={result.questionIndex}
+                type="button"
+                onClick={() => jumpTo(result)}
+                aria-label={`Go to question ${index + 1}, ${result.isCorrect ? 'correct' : 'incorrect'}`}
+                className={`press rise h-9 min-w-9 rounded-lg px-2 text-xs font-bold tabular-nums ${
+                  result.isCorrect ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-100 text-rose-900 ring-1 ring-rose-300'
+                }`}
+                style={{ '--i': index } as React.CSSProperties}
+              >
+                {index + 1}
+              </button>
+            ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Question Review */}
-      <div className='space-y-6'>
-        <div className='flex items-center gap-3 mb-2'>
-          <BookOpen className='h-5 w-5 text-slate-600' strokeWidth={2} />
-          <h3 className='text-lg font-semibold text-slate-900'>
-            Detailed Review
-          </h3>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-black text-slate-950">Question by question</h2>
+        {mistakes.length > 0 && (
+          <FilterPills
+            label="Filter questions"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: `All (${results.length})` },
+              { value: 'mistakes', label: `Mistakes (${mistakes.length})` },
+            ]}
+          />
+        )}
+      </div>
+      <div className="space-y-5">
+        {shown.map((result) => (
+          <QuestionReview key={result.questionIndex} result={result} />
+        ))}
+      </div>
+    </>
+  );
+};
+
+const QuizResultPage = () => {
+  const { quizId = '' } = useParams();
+  const from = useLocation().state?.from || 'sidebar';
+  const [loaded, setLoaded] = useState<{ quizId: string; data?: any; error?: unknown } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    quizService
+      .getQuizResults(quizId)
+      .then((response) => active && setLoaded({ quizId, data: response.data }))
+      .catch((error) => active && setLoaded({ quizId, error }));
+    return () => {
+      active = false;
+    };
+  }, [quizId]);
+
+  const current = loaded?.quizId === quizId ? loaded : null;
+  const quiz = current?.data?.quiz;
+  const results = current?.data?.detailedResults;
+  const back = quizBackLink(from, { workspace: quiz?.workspace, document: quiz?.document });
+
+  return (
+    <div className="app-page max-w-4xl pb-16">
+      <Link to={back.to} className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-700 transition-colors hover:text-emerald-700">
+        <ArrowLeft className="h-4 w-4" />
+        {back.label}
+      </Link>
+      {!current ? (
+        <div className="space-y-5" role="status" aria-label="Loading results">
+          <Skeleton className="h-9 w-72 max-w-full" />
+          <Skeleton className="h-52 rounded-2xl" />
+          <Skeleton className="h-72 rounded-2xl" />
         </div>
-
-        {detailedResults.map((result, index) => {
-          const userAnswerIndex = result.options.findIndex(option => option === result.selectedAnswer);
-          const correctAnswerIndex = result.options.findIndex(option => option === result.correctAnswer);
-
-          const isCorrect = result.isCorrect;
-
-          return (
-            <div key={index}
-              className='app-panel p-6'
-            >
-              <div className='flex items-start justify-between gap-4 mb-3'>
-                <div className='flex-1'>
-                  <div className='inline-flex items-start gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-lg mb-3'>
-                    <span className='text-xs font-semibold text-slate-700'>
-                      Question {index + 1}
-                    </span>
-                  </div>
-                  <h4 className='text-lg font-semibold text-slate-900 leading-relaxed'>
-                    {result.question}
-                  </h4>
-                </div>
-                <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isCorrect ? 'bg-emerald-100 border-2 border-emerald-200' : 'bg-red-50 border-2 border-red-200'
-                  }`}>
-                  {isCorrect ? (
-                    <CheckCircle2 className='h-5 w-5 text-emerald-600' strokeWidth={2.5} />
-                  ) : (
-                    <XCircle className='h-5 w-5 text-red-600' strokeWidth={2.5} />
-                  )}
-                </div>
-              </div>
-
-              <div className='space-y-3 mb-4'>
-                {result.options.map((option, optionIndex) => {
-                  const isCorrectOption = optionIndex === correctAnswerIndex;
-                  const isUserAnswer = optionIndex === userAnswerIndex;
-                  const isWrongAnswer = !isCorrect && isUserAnswer;
-
-                  return (
-                    <div
-                      key={optionIndex}
-                      className={`relative px-4 py-3 rounded-lg border-2 transition-all duration-200 ${isCorrectOption ?
-                        'bg-emerald-50 border-emerald-500 shadow-lg shadow-emerald-500/20'
-                        : isWrongAnswer ?
-                          'bg-rose-50 border-rose-300'
-                          : 'bg-slate-50 border-slate-200'}`}
-                    >
-                      <div className='flex items-center justify-between gap-3'>
-                        <span
-                          className={`text-sm font-medium ${isCorrectOption ? 'text-emerald-900' : isWrongAnswer ? 'text-rose-900' : 'text-slate-700'}`}
-                        >
-                          {option}
-                        </span>
-
-                        <div className='flex items-center gap-2'>
-                          {isCorrectOption && (
-                            <span className='inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-semibold text-emerald-700'>
-                              <CheckCircle2 className='h-3 w-3 text-emerald-600' strokeWidth={2.5} />
-                              <span className='text-xs font-semibold text-emerald-700'>
-                                Correct
-                              </span>
-                            </span>
-                          )}
-
-                          {isWrongAnswer && (
-                            <span className='inline-flex items-center gap-1 px-2 py-1 bg-rose-100 border border-rose-300 rounded-lg text-xs font-semibold text-rose-700'>
-                              <XCircle className='h-3 w-3 text-rose-600' strokeWidth={2.5} />
-                              <span className='text-xs font-semibold text-rose-700'>
-                                Your Answer
-                              </span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Explanation */}
-              {result.explanation && (
-                <div className='p-4 bg-[#EEF6F2]/70 border border-emerald-100 rounded-xl'>
-                  <div className='flex items-start gap-3'>
-                    <div className='shrink-0 h-8 w-8 rounded-lg bg-slate-200 flex items-center justify-center mt-0.5'>
-                      <BookOpen className='h-4 w-4 text-slate-600' strokeWidth={2} />
-                    </div>
-
-                    <div className='flex-1'>
-                      <p className='text-sm font-semibold text-slate-600 uppercase tracking-wide mb-1'>Explanation</p>
-                      <p className='text-sm text-slate-700 leading-relaxed'>
-                        {result.explanation}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Action Button */}
-      <div className='mt-8 flex justify-center'>
-        <Link to={backTarget}>
-          <button className="group app-primary-action relative h-12 px-8 overflow-hidden cursor-pointer">
-            <span className='relative z-10 flex items-center gap-2'>
-              <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform duration-200" strokeWidth={2.5} />
-              {backLabel}
-            </span>
-            <div className='absolute inset-0 bg-linear-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700' />
-          </button>
-        </Link>
-      </div>
+      ) : quiz && results ? (
+        <Results key={quizId} quiz={quiz} results={results} />
+      ) : (
+        <EmptyState title="No results to show" description={errorMessage(current.error, 'Finish the quiz to see your results.')} />
+      )}
     </div>
-  )
-}
+  );
+};
 
-export default QuizResultPage
+export default QuizResultPage;

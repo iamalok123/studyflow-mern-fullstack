@@ -1,7 +1,10 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { BookOpen, Sparkles, TrendingUp, Trash2 } from 'lucide-react';
-import moment from 'moment';
+import { Link } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
+import ProgressRing from '../ui/ProgressRing';
+import { timeAgo } from '../../lib/format';
+import { deckStats } from '../../lib/study';
+import { preloadRoute } from '../../lib/routes';
 
 interface FlashcardSetCardProps {
   flashcardSet: any;
@@ -10,111 +13,47 @@ interface FlashcardSetCardProps {
 }
 
 const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({ flashcardSet, onDelete, context = 'sidebar' }) => {
-  const navigate = useNavigate();
-
-  const handleStudyNow = () => {
-    navigate(`/flashcards/set/${flashcardSet._id}`, { state: { from: context } });
-  };
-
   const title = flashcardSet?.documentId?.title || flashcardSet?.workspaceId?.title || flashcardSet?.title || 'Flashcard Set';
-  const reviewedCount = flashcardSet.cards?.filter((card: any) => card.lastReviewed)?.length || 0;
-  const totalCards = flashcardSet.cards?.length || 0;
-  const progressPercentage = totalCards > 0 ? Math.round((reviewedCount / totalCards) * 100) : 0;
-  const dueCount = typeof flashcardSet.dueCount === 'number' ? flashcardSet.dueCount : 0;
+  const { total, reviewed, due, percent } = deckStats(flashcardSet);
+  const path = `/flashcards/set/${flashcardSet._id}`;
 
   return (
-    <div className="group relative app-panel app-panel-hover overflow-hidden p-5 cursor-pointer flex flex-col justify-between">
-      {onDelete && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(flashcardSet);
-          }}
-          className='absolute top-3 right-3 p-2 bg-slate-100 sm:bg-transparent text-slate-500 hover:text-red-500 hover:bg-red-50 sm:hover:bg-red-500/10 rounded-lg transition-all duration-200 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 z-20'
-        >
-          <Trash2 className='h-4 w-4' strokeWidth={2} />
-        </button>
-      )}
-      <div className="space-y-4">
-        {/* Icon and Title */}
-        <div className="flex items-start gap-4">
-          <div className="shrink-0 w-12 h-12 app-muted-icon-tile">
-            <BookOpen className="w-6 h-6 text-emerald-600" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base font-semibold text-slate-900 line-clamp-2 mb-1">
+    <article className="group app-panel app-panel-hover relative flex flex-col gap-5 p-5" onPointerEnter={() => preloadRoute(path)}>
+      <div className="flex items-start gap-4">
+        <ProgressRing value={percent} label={`${title} reviewed`} size={60} stroke={6} color="var(--color-card)">
+          <span className="text-xs font-black text-slate-900 tabular-nums">{percent}%</span>
+        </ProgressRing>
+        <div className="min-w-0 flex-1 pr-7">
+          <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-950">
+            {/* The stretched link makes the whole card one click target. */}
+            <Link to={path} state={{ from: context }} className="after:absolute after:inset-0 after:rounded-2xl">
               {title}
-            </h3>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-              Created {moment(flashcardSet.createdAt).fromNow()}
-            </p>
-          </div>
+            </Link>
+          </h3>
+          <p className="mt-1 text-xs font-medium text-slate-500">Created {timeAgo(flashcardSet.createdAt)}</p>
         </div>
-
-        {/* Stats */}
-        <div className="flex items-center gap-2 pt-2 flex-wrap">
-          <div className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
-            <span className="text-sm font-semibold text-slate-700">
-              {totalCards} {totalCards === 1 ? 'Card' : 'Cards'}
-            </span>
-          </div>
-          {dueCount > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-              <span className="text-sm font-semibold text-amber-800">
-                {dueCount} Due
-              </span>
-            </div>
-          )}
-          {reviewedCount > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg">
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2.5} />
-              <span className="text-sm font-semibold text-emerald-700">
-                {progressPercentage}%
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Progress bar */}
-        {totalCards > 0 && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-700">
-                Progress
-              </span>
-              <span className="text-xs font-medium text-slate-700">
-                {reviewedCount}/{totalCards} reviewed
-              </span>
-            </div>
-            <div className="relative h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="absolute inset-y-0 left-0 bg-linear-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${progressPercentage}%` }}
-              />
-            </div>
-          </div>
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-2 text-xs font-bold">
+        <span className="text-slate-600">
+          {reviewed} of {total} reviewed
+        </span>
+        {due > 0 ? (
+          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900">{due} due</span>
+        ) : (
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">Up to date</span>
         )}
       </div>
-
-      {/* Study Button */}
-      <div className='mt-6 pt-4 border-t border-slate-100'>
+      {onDelete && (
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            handleStudyNow();
-          }}
-          className="group/btn app-primary-action relative w-full h-11 overflow-hidden"
+          type="button"
+          aria-label={`Delete ${title}`}
+          onClick={() => onDelete(flashcardSet)}
+          className="press absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
         >
-          <span className="relative z-10 flex items-center justify-center gap-2">
-            <Sparkles className="w-5 h-5" strokeWidth={2.5} />
-            Study Now
-          </span>
-
-          <div className='absolute inset-0 bg-linear-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700' />
+          <Trash2 className="h-4 w-4" />
         </button>
-      </div>
-    </div>
+      )}
+    </article>
   );
 };
 

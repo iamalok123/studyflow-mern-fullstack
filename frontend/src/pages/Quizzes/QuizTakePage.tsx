@@ -1,283 +1,189 @@
-import React, { useState, useEffect, useCallback } from 'react'
-import { useParams, useNavigate, Link, useLocation } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CheckCircle2, ArrowLeft } from 'lucide-react'
-import quizService from '../../services/quizService'
-import PageHeader from '../../components/common/PageHeader'
-import Spinner from '../../components/common/Spinner'
-import toast from 'react-hot-toast'
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import quizService from '../../services/quizService';
+import PageHeader from '../../components/common/PageHeader';
+import Button from '../../components/common/Button';
+import EmptyState from '../../components/common/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { errorMessage } from '../../lib/format';
+import { invalidate } from '../../lib/resource';
+import { isTypingOrModal } from '../../lib/study';
+import type { IQuizItem } from '../../types/models';
+import { quizBackLink } from './quizBackLink';
+import { useQuizDraft } from './useQuizDraft';
 
-const QuizTakePage = () => {
-  const { quizId } = useParams()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const fromContext = location.state?.from || 'sidebar'
+const LETTERS = ['A', 'B', 'C', 'D'];
 
-  const [quiz, setQuiz] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
-  const [selectedAnswers, setSelectedAnswers] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+const QuizRunner: React.FC<{ quiz: IQuizItem; from: string }> = ({ quiz, from }) => {
+  const navigate = useNavigate();
+  const { answers, choose, clearDraft } = useQuizDraft(quiz._id);
+  const [index, setIndex] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const total = quiz.questions.length;
+  const question = quiz.questions[index];
+  const answered = quiz.questions.filter((_, i) => answers[i] !== undefined).length;
+  const isLast = index === total - 1;
 
-  const fetchQuiz = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await quizService.getQuizById(quizId);
-      setQuiz(response.data);
-    } catch (error) {
-      toast.error('Failed to fetch quiz');
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [quizId]);
-
-  useEffect(() => {
-    if (quizId) {
-      fetchQuiz();
-    }
-  }, [quizId, fetchQuiz]);
-
-  const handleOptionChange = (questionId, optionIndex) => {
-    setSelectedAnswers((prevAnswers) => ({
-      ...prevAnswers,
-      [questionId]: optionIndex,
-    }));
-  };
-
-  const handleNextQuestion = () => {
-    if (currentQuestionIndex < quiz.questions.length - 1) {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    }
-  };
-
-  const handlePreviousQuestion = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex((prev) => prev - 1);
-    }
-  };
-
-  const handleSubmitQuiz = async () => {
-    if (Object.keys(selectedAnswers).length !== quiz.questions.length) {
-      toast.error('Please answer every question before submitting');
+  const submit = async () => {
+    const missing = quiz.questions.findIndex((_, i) => answers[i] === undefined);
+    if (missing !== -1) {
+      setIndex(missing);
+      toast.error(`Question ${missing + 1} still needs an answer`);
       return;
     }
-
     setSubmitting(true);
     try {
-      const formattedAnswers = Object.keys(selectedAnswers).map(questionId => {
-        const question = quiz.questions.find(q => q._id === questionId);
-        const questionIndex = quiz.questions.findIndex(q => q._id === questionId);
-        const optionIndex = selectedAnswers[questionId];
-        const selectedAnswer = question.options[optionIndex];
-        return { questionIndex, selectedAnswer }
-      });
-      await quizService.submitQuiz(quizId, formattedAnswers);
-      toast.success('Quiz submitted successfully');
-      navigate(`/quizzes/${quizId}/results`, { state: { from: fromContext } });
+      await quizService.submitQuiz(
+        quiz._id,
+        quiz.questions.map((item, i) => ({ questionIndex: i, selectedAnswer: item.options[answers[i]] }))
+      );
+      clearDraft();
+      invalidate('quizzes', 'dashboard');
+      navigate(`/quizzes/${quiz._id}/results`, { replace: true, state: { from } });
     } catch (error) {
-      const errMsg = error?.error || error?.message || 'Failed to submit quiz';
-      toast.error(errMsg);
-      console.error('Quiz submission error:', error);
-    } finally {
+      toast.error(errorMessage(error, 'Failed to submit quiz'));
       setSubmitting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Spinner />
-      </div>
-    );
-  }
-
-  if (!quiz || !quiz.questions || quiz.questions.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className='text-center'>
-          <p className="text-slate-600 text-lg">Quiz not found or has no questions.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const currentQuestion = quiz.questions[currentQuestionIndex];
-  const answeredCount = Object.keys(selectedAnswers).length;
-
-  const backTarget = fromContext === 'workspace' && quiz?.workspaceId
-    ? `/workspaces/${quiz.workspaceId._id || quiz.workspaceId}`
-    : fromContext === 'document' && quiz?.documentId
-      ? `/documents/${quiz.documentId._id || quiz.documentId}`
-      : '/quizzes';
-  const backLabel = fromContext === 'workspace' ? 'Back to Workspace' : fromContext === 'document' ? 'Back to Document' : 'Back to Quizzes';
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      const inOptions = target.matches?.('input[type="radio"]');
+      if (submitting || event.repeat || (isTypingOrModal(event) && !inOptions) || event.ctrlKey || event.metaKey || event.altKey) return;
+      const key = event.key.toUpperCase();
+      const option = LETTERS.includes(key) ? LETTERS.indexOf(key) : Number(event.key) - 1;
+      if (option >= 0 && option < question.options.length) choose(index, option);
+      else if (inOptions) return;
+      else if (event.key === 'ArrowRight') setIndex((current) => Math.min(total - 1, current + 1));
+      else if (event.key === 'ArrowLeft') setIndex((current) => Math.max(0, current - 1));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [choose, index, question, submitting, total]);
 
   return (
-    <div className='app-page max-w-4xl px-0 sm:px-2'>
-      {/* Back Button */}
-      <div className='mb-6'>
-        <Link
-          to={backTarget}
-          className="group inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-emerald-600 transition-colors duration-200"
-        >
-          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform duration-200" strokeWidth={2.5} />
-          {backLabel}
-        </Link>
-      </div>
+    <>
+      <PageHeader title={quiz.title || 'Take Quiz'} />
 
-      <PageHeader title={quiz?.title || "Take Quiz"} />
+      <nav aria-label="Questions" className="mb-6 flex flex-wrap gap-1.5">
+        {quiz.questions.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setIndex(i)}
+            disabled={submitting}
+            aria-label={`Question ${i + 1}, ${answers[i] === undefined ? 'not answered' : 'answered'}`}
+            aria-current={i === index ? 'step' : undefined}
+            className={`press h-9 min-w-9 rounded-lg px-2 text-xs font-bold tabular-nums transition-colors ${
+              i === index
+                ? 'bg-slate-950 text-white'
+                : answers[i] !== undefined
+                  ? 'bg-amber-200 text-amber-950 hover:bg-amber-300'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-amber-300'
+            }`}
+          >
+            {i + 1}
+          </button>
+        ))}
+        <span className="ml-auto self-center text-sm font-bold text-slate-700 tabular-nums" aria-live="polite">
+          {answered} of {total} answered
+        </span>
+      </nav>
 
-      {/* Progress Bar */}
-      <div className="mb-6">
-        <div className='flex items-center justify-between mb-2'>
-          <span className='text-sm font-semibold text-slate-700'>
-            Question {currentQuestionIndex + 1} of {quiz.questions.length}
-          </span>
-          <span className='text-sm font-semibold text-slate-500'>
-            {answeredCount} answered
-          </span>
-        </div>
-
-        {/* Progress Track */}
-        <div className='relative h-2 bg-slate-100 rounded-full overflow-hidden'>
-          <div
-            className='absolute inset-y-0 left-0 bg-linear-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500 ease-out'
-            style={{ width: `${((currentQuestionIndex + 1) / quiz.questions.length) * 100}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Question Card */}
-      <div className='app-panel p-6 mb-8'>
-        <div className='inline-flex items-center gap-2 px-4 py-2 bg-linear-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl mb-6'>
-          <div className='w-2 h-2 bg-emerald-500 rounded-full animate-pulse' />
-          <span className='text-sm font-semibold text-emerald-700'>
-            Question {currentQuestionIndex + 1}
-          </span>
-        </div>
-
-        <h3 className='text-lg font-semibold text-slate-900 mb-6 leading-relaxed'>
-          {currentQuestion.question}
-        </h3>
-
-        {/* Options */}
-        <div className='space-y-3'>
-          {currentQuestion.options.map((option, index) => {
-            const isSelected = selectedAnswers[currentQuestion._id] === index;
+      <fieldset key={index} disabled={submitting} className="page-enter app-panel p-5 sm:p-8">
+        <legend className="sr-only">Question {index + 1}</legend>
+        <p className="text-sm font-bold text-amber-800">
+          Question {index + 1} of {total}
+        </p>
+        <h2 className="mb-6 mt-2 text-xl font-bold leading-relaxed text-slate-950">{question.question}</h2>
+        <div className="space-y-3">
+          {question.options.map((option, i) => {
+            const selected = answers[index] === i;
             return (
               <label
-                key={index}
-                className={`group relative flex items-center p-3 border-2 rounded-xl cursor-pointer transition-all duration-200 ${isSelected
-                ? 'bg-[#EEF6F2] border-emerald-500 shadow-lg shadow-emerald-500/15'
-                  : 'border-slate-200 bg-white hover:border-emerald-200 hover:bg-[#EEF6F2]/60 hover:shadow-md hover:shadow-emerald-500/10'
-                  }`}
+                key={i}
+                className={`press rise flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-600 ${
+                  selected ? 'border-amber-500 bg-amber-50' : 'border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/40'
+                }`}
+                style={{ '--i': i } as React.CSSProperties}
               >
-                <input
-                  type="radio"
-                  name={`question-${currentQuestion._id}`}
-                  value={index}
-                  checked={isSelected}
-                  onChange={() => handleOptionChange(currentQuestion._id, index)}
-                  className='sr-only'
-                />
-
-                {/* Custom Radio Button */}
-                <div className={`shrink-0 w-5 h-5 rounded-full border-2 transition-all duration-200 ${isSelected
-                  ? 'border-emerald-500 bg-emerald-500'
-                  : 'border-slate-300 bg-white group-hover:border-emerald-400'
-                  }`}>
-                  {isSelected && (
-                    <div className='h-full w-full flex items-center justify-center'>
-                      <div className='w-2 h-2 bg-white rounded-full' />
-                    </div>
-                  )}
-                </div>
-
-                {/* Option Text */}
-                <span className={`ml-4 text-sm font-medium transition-colors duration-200 ${isSelected
-                  ? 'text-emerald-900'
-                  : 'text-slate-700 group-hover:text-slate-900'
-                  }`}>
-                  {option}
+                <input type="radio" name={`question-${index}`} checked={selected} onChange={() => choose(index, i)} className="sr-only" />
+                <span
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-black transition-colors ${
+                    selected ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {selected ? <Check className="pop h-4 w-4" strokeWidth={3} /> : LETTERS[i]}
                 </span>
-
-                {/* Selected Checkmark */}
-                {isSelected && (
-                  <CheckCircle2
-                    className='ml-auto h-5 w-5 text-emerald-500'
-                    strokeWidth={2.5}
-                  />
-                )}
+                <span className="text-base font-medium leading-snug text-slate-900">{option}</span>
               </label>
-            )
+            );
           })}
         </div>
-      </div>
+      </fieldset>
 
-      {/* Navigation Buttons */}
-      <div className='flex items-center justify-between gap-4 '>
-        <button
-          onClick={handlePreviousQuestion}
-          disabled={currentQuestionIndex === 0 || submitting}
-          className='app-secondary-action gap-1 px-4 py-2.5 sm:px-6 sm:py-3 disabled:opacity-50 disabled:cursor-not-allowed'
-        >
-          <ChevronLeft className='w-4 h-4 sm:w-5 sm:h-5' strokeWidth={2.5} />
-          <span>Previous</span>
-        </button>
-
-        {currentQuestionIndex === quiz.questions.length - 1 ? (
-          <button
-            onClick={handleSubmitQuiz}
-            disabled={submitting}
-            className='app-primary-action gap-2 px-4 py-2.5 sm:px-6 sm:py-3 disabled:opacity-50 disabled:cursor-not-allowed'
-          >
-            {submitting ? (
-              <>
-                <div className='h-4 w-4 sm:h-5 sm:w-5 border-2 border-white/30 border-t-white rounded-full animate-spin' />
-                <span>Submitting...</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className='w-4 h-4 sm:w-5 sm:h-5' strokeWidth={2.5} />
-                <span>Submit Quiz</span>
-              </>
-            )}
-          </button>
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <Button variant="secondary" onClick={() => setIndex(index - 1)} disabled={index === 0 || submitting}>
+          <ChevronLeft className="h-4 w-4" />
+          Previous
+        </Button>
+        <span className="hidden text-xs font-medium text-slate-600 sm:block">Press A to D to answer, arrow keys to move</span>
+        {isLast || answered === total ? (
+          <Button onClick={submit} disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Submit Quiz'}
+          </Button>
         ) : (
-          <button
-            onClick={handleNextQuestion}
-            disabled={submitting}
-            className='app-primary-action gap-3 px-4 py-2.5 sm:px-6 sm:py-3 disabled:opacity-50 disabled:cursor-not-allowed'
-          >
-            <span>Next</span>
-            <ChevronRight className='w-4 h-4 sm:w-5 sm:h-5' strokeWidth={2.5} />
-          </button>
+          <Button onClick={() => setIndex(index + 1)} disabled={submitting}>
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         )}
       </div>
+    </>
+  );
+};
 
-      {/* Submit Navigation Dots */}
-      <div className='flex items-center justify-center flex-wrap gap-2 mt-8 pb-4'>
-        {quiz.questions.map((_, index) => {
-          const isAnsweredQuestion = Object.prototype.hasOwnProperty.call(selectedAnswers, quiz.questions[index]._id);
-          const isCurrentQuestion = currentQuestionIndex === index;
-          return (
-            <button
-              key={index}
-              onClick={() => setCurrentQuestionIndex(index)}
-              disabled={submitting}
-              className={`w-8 h-8 rounded-lg font-semibold text-xs transition-all duration-200 ${isCurrentQuestion
-                ? 'bg-linear-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/20 scale-110'
-                : isAnsweredQuestion
-                  ? 'bg-emerald-50 text-emerald-700 border-2 border-emerald-400 hover:bg-emerald-100'
-                  : 'bg-slate-100 text-slate-500 border-2 border-transparent hover:bg-slate-200 hover:text-slate-700'
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
-            >
-              {index + 1}
-            </button>
-          )
-        })}
-      </div>
+const QuizTakePage = () => {
+  const { quizId = '' } = useParams();
+  const from = useLocation().state?.from || 'sidebar';
+  const [result, setResult] = useState<{ quizId: string; quiz: IQuizItem | null; error?: unknown } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    quizService
+      .getQuizById(quizId)
+      .then((response) => active && setResult({ quizId, quiz: response.data }))
+      .catch((error) => active && setResult({ quizId, quiz: null, error }));
+    return () => {
+      active = false;
+    };
+  }, [quizId]);
+
+  const loaded = result?.quizId === quizId ? result : null;
+  const quiz = loaded?.quiz;
+  const back = quizBackLink(from, { workspace: quiz?.workspaceId, document: quiz?.documentId });
+
+  return (
+    <div className="app-page max-w-3xl pb-16">
+      <Link to={back.to} className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-700 transition-colors hover:text-emerald-700">
+        <ArrowLeft className="h-4 w-4" />
+        {back.label}
+      </Link>
+      {!loaded ? (
+        <div className="space-y-5" role="status" aria-label="Loading quiz">
+          <Skeleton className="h-9 w-72 max-w-full" />
+          <Skeleton className="h-96 rounded-2xl" />
+        </div>
+      ) : quiz?.questions?.length ? (
+        <QuizRunner key={quiz._id} quiz={quiz} from={from} />
+      ) : (
+        <EmptyState title="Quiz unavailable" description={loaded.error ? errorMessage(loaded.error, 'It could not be loaded.') : 'This quiz has no questions.'} />
+      )}
     </div>
   );
 };
 
-export default QuizTakePage
+export default QuizTakePage;

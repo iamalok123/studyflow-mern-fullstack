@@ -1,18 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { Link, useParams, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import {
   ArrowLeft,
   Plus,
   ChevronLeft,
   ChevronRight,
   Trash2,
-  Clock,
   Star,
   Keyboard,
-  RotateCcw,
-  Sparkles,
-  CheckCircle2,
-  Flame
+  CheckCircle2
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -22,22 +18,38 @@ import PageHeader from '../../components/common/PageHeader'
 import Spinner from '../../components/common/Spinner'
 import EmptyState from '../../components/common/EmptyState'
 import Button from '../../components/common/Button'
+import ConfirmDialog from '../../components/common/ConfirmDialog'
 import Modal from '../../components/common/Modal'
 import GenerateQuantityModal from '../../components/common/GenerateQuantityModal'
 import Flashcard from '../../components/flashcards/Flashcard'
+import RatingBar from '../../components/flashcards/RatingBar'
+import FilterPills from '../../components/ui/FilterPills'
+import { Skeleton } from '../../components/ui/Skeleton'
+import { invalidate } from '../../lib/resource'
+import { isDue } from '../../lib/study'
 
 type FilterMode = 'all' | 'due' | 'starred';
+
+const SHORTCUTS = [
+  ['Flip the card', 'Space'],
+  ['Next card', '→', 'L'],
+  ['Previous card', '←', 'H'],
+  ['Rate Again, Hard, Good, Easy', '1', '2', '3', '4'],
+  ['Star the card', 'S'],
+  ['Show these shortcuts', '?'],
+];
 
 const FlashcardPage = () => {
   const { id: documentId, setId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const fromContext = location.state?.from || 'sidebar';
 
   const [flashcards, setFlashcards] = useState<any[]>([]);
   const [flashcardSets, setFlashcardSets] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
-  const [currentCardIndex, setCurrentCardIndex] = useState(0);
+  const [selectedIndex, setCurrentCardIndex] = useState(0);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FilterMode>('all');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -78,10 +90,12 @@ const FlashcardPage = () => {
       return flashcards.filter(c => c.isStarred);
     }
     if (activeFilter === 'due') {
-      return flashcards.filter(c => !c.nextReviewDate || new Date(c.nextReviewDate).getTime() <= now);
+      return flashcards.filter(c => isDue(c, now));
     }
     return flashcards;
   }, [flashcards, activeFilter]);
+  // Rating or unstarring a card can shorten the filtered list, so keep the position inside it.
+  const currentCardIndex = Math.max(0, Math.min(selectedIndex, displayedCards.length - 1));
 
   // Keep index within range when displayedCards changes
   useEffect(() => {
@@ -91,7 +105,7 @@ const FlashcardPage = () => {
 
   const dueCount = useMemo(() => {
     const now = Date.now();
-    return flashcards.filter(c => !c.nextReviewDate || new Date(c.nextReviewDate).getTime() <= now).length;
+    return flashcards.filter(c => isDue(c, now)).length;
   }, [flashcards]);
 
   const starredCount = useMemo(() => {
@@ -103,6 +117,7 @@ const FlashcardPage = () => {
       setGenerating(true);
       await aiService.generateFlashcards(documentId, { count });
       await fetchFlashcards();
+      invalidate('flashcards', 'review', 'dashboard');
       toast.success("Flashcards generated successfully");
       setIsGenerateModalOpen(false);
     } catch (error) {
@@ -116,7 +131,7 @@ const FlashcardPage = () => {
   const handleNextCard = useCallback(() => {
     if (displayedCards.length <= 1) return;
     setIsCardFlipped(false);
-    setCurrentCardIndex(prev => (prev + 1) % displayedCards.length);
+    setCurrentCardIndex((prev) => (prev + 1) % displayedCards.length);
   }, [displayedCards.length]);
 
   const handlePreviousCard = useCallback(() => {
@@ -146,18 +161,20 @@ const FlashcardPage = () => {
       setFlashcards(prev =>
         prev.map(c => c._id === currentCard._id ? { ...c, ...updatedCard } : c)
       );
+      invalidate('flashcards', 'review', 'dashboard');
 
       const intervalDays = updatedCard.interval || 1;
       if (rating === 'again') {
-        toast.success('Scheduled for repeat review today');
+        toast.success('You will see this card again tomorrow');
       } else {
         toast.success(`Next review in ${intervalDays} day${intervalDays > 1 ? 's' : ''}`);
       }
 
       // Flip back to question and move to next card
       setIsCardFlipped(false);
-      if (displayedCards.length > 1) {
-        setCurrentCardIndex(prev => (prev + 1) % displayedCards.length);
+      // In the due view a rated card leaves the list, so the next one is already at this index.
+      if (activeFilter !== 'due' && displayedCards.length > 1) {
+        setCurrentCardIndex((currentCardIndex + 1) % displayedCards.length);
       }
     } catch (error) {
       console.error("Error submitting review: ", error);
@@ -165,7 +182,7 @@ const FlashcardPage = () => {
     } finally {
       setIsSubmittingReview(false);
     }
-  }, [displayedCards, currentCardIndex, isSubmittingReview]);
+  }, [displayedCards, currentCardIndex, isSubmittingReview, activeFilter]);
 
   const handleToggleStar = useCallback(async (cardId: string) => {
     try {
@@ -175,20 +192,29 @@ const FlashcardPage = () => {
           card._id === cardId ? { ...card, isStarred: !card.isStarred } : card
         )
       );
-      toast.success("Flashcard starred");
+      invalidate('flashcards');
     } catch (error) {
       console.error("Error starring flashcard: ", error);
       toast.error("Failed to star flashcard");
     }
   }, []);
 
+  const backTarget = fromContext === 'workspace' && flashcardSets?.workspaceId
+    ? `/workspaces/${flashcardSets.workspaceId._id || flashcardSets.workspaceId}`
+    : fromContext === 'document' && flashcardSets?.documentId
+      ? `/documents/${flashcardSets.documentId._id || flashcardSets.documentId}`
+      : '/flashcards';
+
+  const backLabel = fromContext === 'workspace' ? 'Back to Workspace' : fromContext === 'document' ? 'Back to Document' : 'Back to Flashcards';
+
   const handleDeleteFlashcardSet = async () => {
     try {
       setDeleting(true);
       await flashcardService.deleteFlashcardSet(flashcardSets._id);
       setIsDeleteModalOpen(false);
-      fetchFlashcards();
+      invalidate('flashcards', 'review', 'dashboard');
       toast.success("Flashcard set deleted");
+      navigate(backTarget);
     } catch (error) {
       console.error("Error deleting flashcard set: ", error);
       toast.error("Failed to delete flashcard set");
@@ -206,8 +232,13 @@ const FlashcardPage = () => {
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.isContentEditable ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
         isGenerateModalOpen ||
-        isDeleteModalOpen
+        isDeleteModalOpen ||
+        // A dialog from elsewhere, such as the command palette, owns the keyboard while open.
+        (!isShortcutsModalOpen && document.querySelector('[aria-modal="true"]'))
       ) {
         return;
       }
@@ -256,33 +287,16 @@ const FlashcardPage = () => {
     currentCardIndex,
     isGenerateModalOpen,
     isDeleteModalOpen,
+    isShortcutsModalOpen,
   ]);
-
-  // Interval preview calculation for SM-2 buttons
-  const getIntervalPreview = (rating: 'again' | 'hard' | 'good' | 'easy') => {
-    const currentCard = displayedCards[currentCardIndex];
-    if (!currentCard) return '1d';
-    const rep = currentCard.repetition || 0;
-    const ef = currentCard.easeFactor || 2.5;
-    const interval = currentCard.interval || 0;
-
-    switch (rating) {
-      case 'again':
-        return '< 1d';
-      case 'hard':
-        return rep === 0 ? '1d' : `${Math.max(1, Math.round(interval * 1.2))}d`;
-      case 'good':
-        return rep === 0 ? '1d' : rep === 1 ? '6d' : `${Math.round(interval * ef)}d`;
-      case 'easy':
-        return rep === 0 ? '4d' : rep === 1 ? '7d' : `${Math.round(interval * (ef + 0.15))}d`;
-    }
-  };
 
   const renderFlashcardContent = () => {
     if (loading) {
       return (
-        <div className='flex items-center justify-center py-20'>
-          <Spinner />
+        <div className='mx-auto max-w-lg space-y-5' role='status' aria-label='Loading'>
+          <Skeleton className='mx-auto h-11 w-80 max-w-full' />
+          <Skeleton className='h-80 rounded-3xl' />
+          <Skeleton className='h-24' />
         </div>
       );
     }
@@ -336,44 +350,22 @@ const FlashcardPage = () => {
 
     return (
       <div className='flex flex-col items-center space-y-6'>
-        {/* Study Filter Tabs */}
-        <div className='flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-2xl border border-slate-200/80 shadow-xs'>
-          <button
-            onClick={() => { setActiveFilter('all'); setCurrentCardIndex(0); }}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-              activeFilter === 'all'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            All Cards ({flashcards.length})
-          </button>
-          <button
-            onClick={() => { setActiveFilter('due'); setCurrentCardIndex(0); }}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeFilter === 'due'
-                ? 'bg-white text-emerald-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Flame className='w-3.5 h-3.5 text-emerald-600' />
-            Due for Review ({dueCount})
-          </button>
-          <button
-            onClick={() => { setActiveFilter('starred'); setCurrentCardIndex(0); }}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeFilter === 'starred'
-                ? 'bg-white text-amber-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Star className='w-3.5 h-3.5 text-amber-500 fill-amber-500' />
-            Starred ({starredCount})
-          </button>
-        </div>
+        <FilterPills
+          label="Choose which cards to study"
+          value={activeFilter}
+          onChange={(filter) => {
+            setActiveFilter(filter);
+            setCurrentCardIndex(0);
+          }}
+          options={[
+            { value: 'all', label: `All Cards (${flashcards.length})` },
+            { value: 'due', label: `Due for Review (${dueCount})` },
+            { value: 'starred', label: `Starred (${starredCount})` },
+          ]}
+        />
 
         {/* The Card */}
-        <div className='w-full max-w-lg'>
+        <div key={currentCard._id} className='page-enter w-full max-w-lg'>
           <Flashcard
             flashcard={currentCard}
             onToggleStar={handleToggleStar}
@@ -385,79 +377,15 @@ const FlashcardPage = () => {
         {/* SM-2 Spaced Repetition Rating Panel */}
         <div className='w-full max-w-lg bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs'>
           <div className='flex items-center justify-between mb-2.5 px-1'>
-            <span className='text-xs font-bold uppercase tracking-wider text-slate-500'>
-              Rate Recall (SM-2 Scheduler)
+            <span className='text-xs font-bold text-slate-700'>
+              How well did you remember?
             </span>
-            <span className='text-[11px] text-slate-400 font-medium'>
-              {isCardFlipped ? 'Pick your recall grade' : 'Flip card to grade'}
+            <span className='text-xs text-slate-600 font-medium'>
+              {isCardFlipped ? 'Pick one to schedule it' : 'Flip to check first'}
             </span>
           </div>
 
-          <div className='grid grid-cols-4 gap-2'>
-            {/* 1. Again */}
-            <button
-              onClick={() => handleRateReview('again')}
-              disabled={isSubmittingReview}
-              className='flex flex-col items-center justify-center p-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 transition-all cursor-pointer group active:scale-95 disabled:opacity-50'
-              title="Repeat review (< 1 day)"
-            >
-              <span className='text-xs font-black flex items-center gap-1'>
-                Again
-                <span className='text-[10px] font-mono px-1 rounded bg-white/70 text-rose-800 border border-rose-200'>1</span>
-              </span>
-              <span className='text-[10px] font-medium text-rose-600/80 mt-0.5'>
-                {getIntervalPreview('again')}
-              </span>
-            </button>
-
-            {/* 2. Hard */}
-            <button
-              onClick={() => handleRateReview('hard')}
-              disabled={isSubmittingReview}
-              className='flex flex-col items-center justify-center p-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 transition-all cursor-pointer group active:scale-95 disabled:opacity-50'
-              title="Difficult recall (1 day)"
-            >
-              <span className='text-xs font-black flex items-center gap-1'>
-                Hard
-                <span className='text-[10px] font-mono px-1 rounded bg-white/70 text-amber-900 border border-amber-200'>2</span>
-              </span>
-              <span className='text-[10px] font-medium text-amber-700/80 mt-0.5'>
-                {getIntervalPreview('hard')}
-              </span>
-            </button>
-
-            {/* 3. Good */}
-            <button
-              onClick={() => handleRateReview('good')}
-              disabled={isSubmittingReview}
-              className='flex flex-col items-center justify-center p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 transition-all cursor-pointer group active:scale-95 disabled:opacity-50'
-              title="Good recall (recommended)"
-            >
-              <span className='text-xs font-black flex items-center gap-1'>
-                Good
-                <span className='text-[10px] font-mono px-1 rounded bg-white/70 text-emerald-900 border border-emerald-200'>3</span>
-              </span>
-              <span className='text-[10px] font-medium text-emerald-700/80 mt-0.5'>
-                {getIntervalPreview('good')}
-              </span>
-            </button>
-
-            {/* 4. Easy */}
-            <button
-              onClick={() => handleRateReview('easy')}
-              disabled={isSubmittingReview}
-              className='flex flex-col items-center justify-center p-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 transition-all cursor-pointer group active:scale-95 disabled:opacity-50'
-              title="Instant effortless recall"
-            >
-              <span className='text-xs font-black flex items-center gap-1'>
-                Easy
-                <span className='text-[10px] font-mono px-1 rounded bg-white/70 text-sky-900 border border-sky-200'>4</span>
-              </span>
-              <span className='text-[10px] font-medium text-sky-700/80 mt-0.5'>
-                {getIntervalPreview('easy')}
-              </span>
-            </button>
-          </div>
+          <RatingBar card={currentCard} onRate={handleRateReview} disabled={isSubmittingReview} />
         </div>
 
         {/* Navigation Bar */}
@@ -484,42 +412,12 @@ const FlashcardPage = () => {
           </Button>
         </div>
 
-        {/* Keyboard Shortcuts Hint Pill */}
-        <div className='flex flex-wrap items-center justify-center gap-2 pt-2 text-xs text-slate-500'>
-          <span className='inline-flex items-center gap-1 px-2 py-1 bg-slate-100 rounded-md font-mono text-[11px] border border-slate-200'>
-            Space
-          </span>
-          <span>Flip</span>
-          <span className='text-slate-300'>•</span>
-          <span className='inline-flex items-center gap-1 px-2 py-1 bg-slate-100 rounded-md font-mono text-[11px] border border-slate-200'>
-            1-4
-          </span>
-          <span>SM-2 Grade</span>
-          <span className='text-slate-300'>•</span>
-          <span className='inline-flex items-center gap-1 px-2 py-1 bg-slate-100 rounded-md font-mono text-[11px] border border-slate-200'>
-            ← / →
-          </span>
-          <span>Navigate</span>
-          <span className='text-slate-300'>•</span>
-          <button
-            onClick={() => setIsShortcutsModalOpen(true)}
-            className='inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-semibold cursor-pointer underline'
-          >
-            <Keyboard size={13} />
-            All Shortcuts (?)
-          </button>
-        </div>
+        <p className='hidden text-xs font-medium text-slate-600 sm:block'>
+          Space flips the card, 1 to 4 rates it, arrow keys move.
+        </p>
       </div>
     );
   };
-
-  const backTarget = fromContext === 'workspace' && flashcardSets?.workspaceId
-    ? `/workspaces/${flashcardSets.workspaceId._id || flashcardSets.workspaceId}`
-    : fromContext === 'document' && flashcardSets?.documentId
-      ? `/documents/${flashcardSets.documentId._id || flashcardSets.documentId}`
-      : '/flashcards';
-
-  const backLabel = fromContext === 'workspace' ? 'Back to Workspace' : fromContext === 'document' ? 'Back to Document' : 'Back to Flashcards';
 
   return (
     <div className='app-page'>
@@ -537,14 +435,10 @@ const FlashcardPage = () => {
         title={flashcardSets?.workspaceId?.title ? `Flashcards - ${flashcardSets.workspaceId.title}` : flashcardSets?.documentId?.title ? `Flashcards - ${flashcardSets.documentId.title}` : "Flashcards"}
       >
         <div className='flex gap-2'>
-          <button
-            onClick={() => setIsShortcutsModalOpen(true)}
-            className='app-secondary-action h-10 px-3 flex items-center gap-1.5 text-xs font-semibold'
-            title="Keyboard Shortcuts"
-          >
-            <Keyboard size={15} />
-            <span className='hidden sm:inline'>Shortcuts</span>
-          </button>
+          <Button variant='secondary' onClick={() => setIsShortcutsModalOpen(true)} className='max-sm:hidden'>
+            <Keyboard size={16} />
+            Shortcuts
+          </Button>
           {!loading &&
             (flashcards.length > 0 ? (
               <Button
@@ -576,99 +470,34 @@ const FlashcardPage = () => {
 
       {renderFlashcardContent()}
 
-      {/* Delete Confirmation Modal */}
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        title="Confirm Delete Flashcard Set"
+        onConfirm={handleDeleteFlashcardSet}
+        title='Delete this flashcard set?'
+        confirmText='Delete'
       >
-        <div className='space-y-4'>
-          <p className='text-slate-600 text-sm'>
-            Are you sure you want to delete all flashcards for this document? This action can't be undone.
-          </p>
-
-          <div className='flex justify-end gap-2 pt-2.5'>
-            <Button
-              type='button'
-              onClick={() => setIsDeleteModalOpen(false)}
-              variant='secondary'
-              disabled={deleting}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleDeleteFlashcardSet}
-              disabled={deleting}
-              className='bg-red-500 hover:bg-red-600 active:bg-red-700 focus:ring-red-500'
-            >
-              {deleting ? 'Deleting...' : 'Delete'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        Its cards and review history go with it. This can't be undone.
+      </ConfirmDialog>
 
       {/* Keyboard Shortcuts Modal */}
       <Modal
         isOpen={isShortcutsModalOpen}
         onClose={() => setIsShortcutsModalOpen(false)}
-        title="⚡ Keyboard Shortcuts"
+        title="Keyboard Shortcuts"
       >
-        <div className='space-y-4 text-slate-700 text-sm'>
-          <p className='text-xs text-slate-500'>
-            Study faster and navigate smoothly with these desktop keyboard shortcuts:
-          </p>
-
-          <div className='divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden'>
-            <div className='flex items-center justify-between p-3 bg-slate-50'>
-              <span className='font-medium'>Flip Flashcard</span>
-              <kbd className='px-2 py-1 rounded bg-white border border-slate-300 font-mono text-xs shadow-2xs'>Space</kbd>
+        <dl className='divide-y divide-slate-100 text-sm'>
+          {SHORTCUTS.map(([action, ...keys]) => (
+            <div key={action} className='flex items-center justify-between gap-4 py-2.5'>
+              <dt className='font-semibold text-slate-800'>{action}</dt>
+              <dd className='flex gap-1.5'>
+                {keys.map((key) => (
+                  <kbd key={key} className='min-w-7 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-center font-sans text-xs font-bold text-slate-700'>{key}</kbd>
+                ))}
+              </dd>
             </div>
-            <div className='flex items-center justify-between p-3'>
-              <span className='font-medium'>Next Card</span>
-              <div className='flex gap-1'>
-                <kbd className='px-2 py-1 rounded bg-slate-100 border border-slate-300 font-mono text-xs'>→</kbd>
-                <kbd className='px-2 py-1 rounded bg-slate-100 border border-slate-300 font-mono text-xs'>L</kbd>
-              </div>
-            </div>
-            <div className='flex items-center justify-between p-3 bg-slate-50'>
-              <span className='font-medium'>Previous Card</span>
-              <div className='flex gap-1'>
-                <kbd className='px-2 py-1 rounded bg-white border border-slate-300 font-mono text-xs'>←</kbd>
-                <kbd className='px-2 py-1 rounded bg-white border border-slate-300 font-mono text-xs'>H</kbd>
-              </div>
-            </div>
-            <div className='flex items-center justify-between p-3'>
-              <span className='font-medium'>Grade: Again (&lt; 1 day)</span>
-              <kbd className='px-2 py-1 rounded bg-rose-50 border border-rose-300 text-rose-800 font-mono text-xs font-bold'>1</kbd>
-            </div>
-            <div className='flex items-center justify-between p-3 bg-slate-50'>
-              <span className='font-medium'>Grade: Hard (1 day)</span>
-              <kbd className='px-2 py-1 rounded bg-amber-50 border border-amber-300 text-amber-800 font-mono text-xs font-bold'>2</kbd>
-            </div>
-            <div className='flex items-center justify-between p-3'>
-              <span className='font-medium'>Grade: Good (~6 days)</span>
-              <kbd className='px-2 py-1 rounded bg-emerald-50 border border-emerald-300 text-emerald-800 font-mono text-xs font-bold'>3</kbd>
-            </div>
-            <div className='flex items-center justify-between p-3 bg-slate-50'>
-              <span className='font-medium'>Grade: Easy (~15 days)</span>
-              <kbd className='px-2 py-1 rounded bg-sky-50 border border-sky-300 text-sky-800 font-mono text-xs font-bold'>4</kbd>
-            </div>
-            <div className='flex items-center justify-between p-3'>
-              <span className='font-medium'>Star / Bookmark Card</span>
-              <kbd className='px-2 py-1 rounded bg-slate-100 border border-slate-300 font-mono text-xs'>S</kbd>
-            </div>
-            <div className='flex items-center justify-between p-3 bg-slate-50'>
-              <span className='font-medium'>Toggle Shortcuts Help</span>
-              <kbd className='px-2 py-1 rounded bg-white border border-slate-300 font-mono text-xs'>?</kbd>
-            </div>
-          </div>
-
-          <div className='flex justify-end pt-2'>
-            <Button onClick={() => setIsShortcutsModalOpen(false)}>
-              Got it
-            </Button>
-          </div>
-        </div>
+          ))}
+        </dl>
       </Modal>
 
       <GenerateQuantityModal
