@@ -16,7 +16,8 @@ export const getQuizzes = async (req: Request, res: Response, next: NextFunction
       documentId: req.params.documentId,
     })
       .populate("documentId", "title fileName")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -29,7 +30,7 @@ export const getQuizzes = async (req: Request, res: Response, next: NextFunction
 };
 
 // @desc    Get all quizzes for a user across documents and workspaces
-// @route   GET /api/quizzes
+// @route   GET /api/quizzes (?view=summary omits questions and answers)
 // @access  Private
 export const getAllQuizzes = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
   try {
@@ -37,12 +38,28 @@ export const getAllQuizzes = async (req: Request, res: Response, next: NextFunct
       return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
     }
 
+    if (req.query?.view === "summary") {
+      const summaries = await Quiz.find({ userId: req.user._id })
+        .select("title documentId workspaceId score totalQuestions completedAt createdAt")
+        .populate("documentId", "title")
+        .populate("workspaceId", "title")
+        .sort({ createdAt: -1 })
+        .lean();
+
+      return res.status(200).json({
+        success: true,
+        count: summaries.length,
+        data: summaries,
+      });
+    }
+
     const quizzes = await Quiz.find({
       userId: req.user._id,
     })
       .populate("documentId", "title fileName")
       .populate("workspaceId", "title")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -66,7 +83,7 @@ export const getQuizById = async (req: Request, res: Response, next: NextFunctio
     const quiz = await Quiz.findOne({
       _id: req.params.id,
       userId: req.user._id,
-    });
+    }).lean();
 
     if (!quiz) {
       return res.status(404).json({
@@ -212,7 +229,8 @@ export const getQuizResults = async (req: Request, res: Response, next: NextFunc
       userId: req.user._id,
     })
       .populate("documentId", "title")
-      .populate("workspaceId", "title");
+      .populate("workspaceId", "title")
+      .lean();
 
     if (!quiz) {
       return res.status(404).json({
@@ -311,7 +329,8 @@ export const getWorkspaceQuizzes = async (req: Request, res: Response, next: Nex
       workspaceId: req.params.workspaceId,
     })
       .populate("workspaceId", "title")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.status(200).json({
       success: true,

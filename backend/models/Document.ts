@@ -1,48 +1,6 @@
 import mongoose from "mongoose";
-import { IDocument, IMindmap, IMindmapNode } from "../types/models.js";
-
-const mindmapNodeSchema = new mongoose.Schema<IMindmapNode>(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: [160, "Mindmap node title cannot exceed 160 characters."],
-    },
-  },
-  { _id: false }
-);
-
-mindmapNodeSchema.add({
-  children: {
-    type: [mindmapNodeSchema],
-    default: [],
-  },
-});
-
-const mindmapSchema = new mongoose.Schema<IMindmap>(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: [160, "Mindmap title cannot exceed 160 characters."],
-    },
-    children: {
-      type: [mindmapNodeSchema],
-      default: [],
-    },
-    generatedAt: {
-      type: Date,
-      default: Date.now,
-    },
-    schemaVersion: {
-      type: Number,
-      default: 1,
-    },
-  },
-  { _id: false }
-);
+import { IDocument } from "../types/models.js";
+import { mindmapSchema } from "./mindmapSchema.js";
 
 const documentSchema = new mongoose.Schema<IDocument>(
   {
@@ -127,8 +85,9 @@ const documentSchema = new mongoose.Schema<IDocument>(
   { timestamps: true }
 );
 
-// Index for faster queries
+// Indexes for faster queries
 documentSchema.index({ userId: 1, uploadDate: -1 });
+documentSchema.index({ userId: 1, lastAccessed: -1 });
 
 const Document = mongoose.model<IDocument>("Document", documentSchema);
 

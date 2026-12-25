@@ -8,6 +8,7 @@ import {
   deleteFlashcardSet,
   getWorkspaceFlashcards,
   getFlashcardSetById,
+  getDueFlashcards,
 } from "../controllers/flashcardController.js";
 import protect from "../middlewares/auth.js";
 import { validateRequest } from "../middlewares/validateRequest.js";
@@ -25,6 +26,7 @@ const cardIdValidation: ValidationChain[] = [
 ];
 
 router.get("/", getAllFlashcardSets);
+router.get("/due", getDueFlashcards);
 router.get("/set/:setId", [param("setId").isMongoId().withMessage("Invalid set id")], validateRequest, getFlashcardSetById);
 router.get("/workspace/:workspaceId", [param("workspaceId").isMongoId().withMessage("Invalid workspace id")], validateRequest, getWorkspaceFlashcards);
 router.get("/:documentId", documentIdValidation, validateRequest, getFlashcards);

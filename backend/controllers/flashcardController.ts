@@ -1,6 +1,23 @@
 import { Request, Response, NextFunction } from "express";
 import Flashcard from "../models/Flashcard.js";
+import { IFlashcardCard } from "../types/models.js";
 import { calculateSM2, ratingToQuality, isCardDue } from "../utils/sm2.js";
+import {
+  buildDeckSummaryPipeline,
+  buildDueReviewPipeline,
+  toDeckSummary,
+  toDueCard,
+} from "../utils/cardQueries.js";
+
+const SOURCE_TITLES = [
+  { path: "documentId", select: "title", options: { lean: true } },
+  { path: "workspaceId", select: "title", options: { lean: true } },
+];
+
+const withDueCount = <T extends { cards?: IFlashcardCard[] }>(set: T) => ({
+  ...set,
+  dueCount: (set.cards || []).filter((card) => isCardDue(card.nextReviewDate)).length,
+});
 
 // @desc    Get all flashcards for a document
 // @route   GET /api/flashcards/:documentId
@@ -17,16 +34,10 @@ export const getFlashcards = async (req: Request, res: Response, next: NextFunct
       documentId: req.params.documentId,
     })
       .populate("documentId", "title fileName")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const setsWithStats = flashcards.map((set) => {
-      const setObj = set.toObject();
-      const dueCount = (setObj.cards || []).filter((c: any) => isCardDue(c.nextReviewDate)).length;
-      return {
-        ...setObj,
-        dueCount,
-      };
-    });
+    const setsWithStats = flashcards.map(withDueCount);
 
     res.status(200).json({
       success: true,
@@ -39,7 +50,7 @@ export const getFlashcards = async (req: Request, res: Response, next: NextFunct
 };
 
 // @desc    Get all flashcard sets for a user
-// @route   GET /api/flashcards
+// @route   GET /api/flashcards (?view=summary returns counts instead of cards)
 // @access  Private
 export const getAllFlashcardSets = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
   try {
@@ -47,26 +58,57 @@ export const getAllFlashcardSets = async (req: Request, res: Response, next: Nex
       return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
     }
 
+    if (req.query?.view === "summary") {
+      const rows = await Flashcard.aggregate(buildDeckSummaryPipeline(req.user._id, new Date()));
+      await Flashcard.populate(rows, SOURCE_TITLES);
+      const decks = rows.map(toDeckSummary);
+
+      return res.status(200).json({
+        success: true,
+        count: decks.length,
+        data: decks,
+      });
+    }
+
     const flashcards = await Flashcard.find({
       userId: req.user._id,
     })
       .populate("documentId", "title")
       .populate("workspaceId", "title")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const setsWithStats = flashcards.map((set) => {
-      const setObj = set.toObject();
-      const dueCount = (setObj.cards || []).filter((c: any) => isCardDue(c.nextReviewDate)).length;
-      return {
-        ...setObj,
-        dueCount,
-      };
-    });
+    const setsWithStats = flashcards.map(withDueCount);
 
     res.status(200).json({
       success: true,
       count: setsWithStats.length,
       data: setsWithStats,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get the cards due for review across every set
+// @route   GET /api/flashcards/due
+// @access  Private
+export const getDueFlashcards = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
+    }
+
+    const [result] = await Flashcard.aggregate(buildDueReviewPipeline(req.user._id, new Date()));
+    const rows = result?.cards ?? [];
+    await Flashcard.populate(rows, SOURCE_TITLES);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        cards: rows.map(toDueCard),
+        totalDue: result?.total?.[0]?.count ?? 0,
+      },
     });
   } catch (error) {
     next(error);
@@ -110,33 +152,22 @@ export const reviewFlashcard = async (req: Request, res: Response, next: NextFun
     const card = flashcardSet.cards[cardIndex];
     const { rating, quality } = req.body || {};
 
-    let sm2Data;
-    if (rating !== undefined || quality !== undefined) {
-      const q = quality !== undefined ? Number(quality) : ratingToQuality(rating);
-      sm2Data = calculateSM2(
-        q,
-        card.repetition || 0,
-        card.interval || 0,
-        card.easeFactor || 2.5
-      );
+    // Without a rating (legacy clients) treat the review as a standard successful recall
+    let reviewQuality = 4;
+    if (quality !== undefined) reviewQuality = Number(quality);
+    else if (rating !== undefined) reviewQuality = ratingToQuality(rating);
 
-      card.repetition = sm2Data.repetition;
-      card.interval = sm2Data.interval;
-      card.easeFactor = sm2Data.easeFactor;
-      card.nextReviewDate = sm2Data.nextReviewDate;
-    } else {
-      // Default/simple review mode (legacy compatibility - treat as standard successful recall)
-      sm2Data = calculateSM2(
-        4,
-        card.repetition || 0,
-        card.interval || 0,
-        card.easeFactor || 2.5
-      );
-      card.repetition = sm2Data.repetition;
-      card.interval = sm2Data.interval;
-      card.easeFactor = sm2Data.easeFactor;
-      card.nextReviewDate = sm2Data.nextReviewDate;
-    }
+    const sm2Data = calculateSM2(
+      reviewQuality,
+      card.repetition || 0,
+      card.interval || 0,
+      card.easeFactor || 2.5
+    );
+
+    card.repetition = sm2Data.repetition;
+    card.interval = sm2Data.interval;
+    card.easeFactor = sm2Data.easeFactor;
+    card.nextReviewDate = sm2Data.nextReviewDate;
 
     // Update review timestamp and review count
     card.lastReviewed = new Date();
@@ -252,7 +283,8 @@ export const getWorkspaceFlashcards = async (req: Request, res: Response, next: 
       workspaceId: req.params.workspaceId,
     })
       .populate("workspaceId", "title")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -278,7 +310,8 @@ export const getFlashcardSetById = async (req: Request, res: Response, next: Nex
       userId: req.user._id,
     })
       .populate("documentId", "title fileName")
-      .populate("workspaceId", "title");
+      .populate("workspaceId", "title")
+      .lean();
 
     if (!flashcardSet) {
       return res.status(404).json({
@@ -288,15 +321,9 @@ export const getFlashcardSetById = async (req: Request, res: Response, next: Nex
       });
     }
 
-    const setObj = flashcardSet.toObject();
-    const dueCount = (setObj.cards || []).filter((c: any) => isCardDue(c.nextReviewDate)).length;
-
     res.status(200).json({
       success: true,
-      data: {
-        ...setObj,
-        dueCount,
-      },
+      data: withDueCount(flashcardSet),
     });
   } catch (error) {
     next(error);

@@ -5,24 +5,7 @@ import Flashcard from "../models/Flashcard.js";
 import Quiz from "../models/Quiz.js";
 import ChatHistory from "../models/ChatHistory.js";
 import mongoose, { Types } from "mongoose";
-
-const invalidateWorkspaceAiArtifacts = async (workspaceId: Types.ObjectId | string, userId: Types.ObjectId | string): Promise<void> => {
-  await Promise.all([
-    Workspace.updateOne(
-      { _id: workspaceId, userId },
-      {
-        $set: {
-          summary: "",
-          summaryGeneratedAt: null,
-          mindmap: null,
-        },
-      }
-    ),
-    Flashcard.deleteMany({ workspaceId, userId }),
-    Quiz.deleteMany({ workspaceId, userId }),
-    ChatHistory.deleteMany({ workspaceId, userId }),
-  ]);
-};
+import { invalidateWorkspaceAiArtifacts } from "../utils/workspaceArtifacts.js";
 
 // @desc    Create a new workspace
 // @route   POST /api/workspaces
@@ -90,14 +73,14 @@ export const getWorkspaces = async (req: Request, res: Response, next: NextFunct
         path: "documents",
         select: "title fileName fileSize status uploadDate",
       })
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
 
     // Clean up any null references in populated documents
-    const cleanedWorkspaces = workspaces.map((ws) => {
-      const wsObj: any = ws.toObject();
-      wsObj.documents = (wsObj.documents || []).filter((doc: any) => doc !== null);
-      return wsObj;
-    });
+    const cleanedWorkspaces = workspaces.map((ws) => ({
+      ...ws,
+      documents: (ws.documents || []).filter((doc) => doc !== null),
+    }));
 
     res.status(200).json({
       success: true,

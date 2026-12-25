@@ -89,6 +89,8 @@ const quizSchema = new mongoose.Schema<IQuiz>(
 // Indexes for faster queries
 quizSchema.index({ userId: 1, documentId: 1 });
 quizSchema.index({ userId: 1, workspaceId: 1 });
+quizSchema.index({ userId: 1, createdAt: -1 });
+quizSchema.index({ userId: 1, completedAt: -1 });
 
 const Quiz = mongoose.model<IQuiz>("Quiz", quizSchema);
 

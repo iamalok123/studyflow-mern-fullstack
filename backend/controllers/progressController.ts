@@ -2,145 +2,141 @@ import { Request, Response, NextFunction } from "express";
 import Document from "../models/Document.js";
 import Flashcard from "../models/Flashcard.js";
 import Quiz from "../models/Quiz.js";
+import StudySession from "../models/StudySession.js";
+import { cardConditions } from "../utils/cardQueries.js";
+import {
+  buildActivity,
+  calculateStudyStreak,
+  countByDay,
+  summarizeFlashcards,
+  summarizeFocus,
+  summarizeQuizzes,
+} from "../utils/dashboardStats.js";
 
-/**
- * Calculates continuous study streak in days.
- * If the user has studied today, the streak counts today and consecutive past days.
- * If the user has NOT studied yet today, but studied yesterday, the streak is kept active
- * and counts yesterday and consecutive past days (preserving the streak before today's first session).
- * If the user did not study today or yesterday, streak is 0.
- */
-export const calculateStudyStreak = (
-  activityDates: Set<string>,
-  referenceDate: Date = new Date()
-): number => {
-  const today = new Date(referenceDate);
-  today.setUTCHours(0, 0, 0, 0);
-  const todayStr = today.toISOString().slice(0, 10);
+export { calculateStudyStreak };
 
-  const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const yesterdayStr = yesterday.toISOString().slice(0, 10);
+const SCORE_TREND_LENGTH = 12;
 
-  let cursor: Date;
-  if (activityDates.has(todayStr)) {
-    cursor = new Date(today);
-  } else if (activityDates.has(yesterdayStr)) {
-    cursor = new Date(yesterday);
-  } else {
-    return 0;
-  }
+// Days are UTC (the operator's default time zone); a missing or null date gives null.
+const utcDay = (field: string) => ({ $dateToString: { format: "%Y-%m-%d", date: field } });
 
-  let streak = 0;
-  while (activityDates.has(cursor.toISOString().slice(0, 10))) {
-    streak += 1;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-
-  return streak;
-};
+const countIf = (condition: object) => ({ $sum: { $cond: [condition, 1, 0] } });
 
 // @desc    Get user dashboard with progress statistics
 // @route   GET /api/progress/dashboard
 // @access  Private
-export const getDashboard = async ( req: Request, res: Response, next: NextFunction ): Promise<void | Response> => {
+export const getDashboard = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
   try {
     if (!req.user) {
       return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
     }
 
     const userId = req.user._id;
+    const now = new Date();
+    const card = cardConditions("$cards", now);
 
-    // Run all independent queries in parallel for faster response
     const [
-      totalDocuments,
       totalFlashcardSets,
-      totalQuizzes,
-      completedQuizzes,
-      flashcardSets,
-      completedQuizList,
+      flashcardDays,
+      quizDays,
+      documentDays,
+      focusDays,
+      latestScores,
       recentDocuments,
-      allDocumentDates,
       recentQuizzes,
     ] = await Promise.all([
-      Document.countDocuments({ userId }),
       Flashcard.countDocuments({ userId }),
-      Quiz.countDocuments({ userId }),
-      Quiz.countDocuments({ userId, completedAt: { $ne: null } }),
-      Flashcard.find({ userId }).select("cards.reviewCount cards.isStarred cards.lastReviewed"),
-      Quiz.find({ userId, completedAt: { $ne: null } }).select("score completedAt"),
+      Flashcard.aggregate([
+        { $match: { userId } },
+        { $unwind: "$cards" },
+        {
+          $group: {
+            _id: utcDay("$cards.lastReviewed"),
+            count: { $sum: 1 },
+            reviewed: countIf(card.reviewed),
+            starred: countIf(card.starred),
+            due: countIf(card.due),
+            mastered: countIf(card.mastered),
+          },
+        },
+      ]),
+      Quiz.aggregate([
+        { $match: { userId } },
+        { $group: { _id: utcDay("$completedAt"), count: { $sum: 1 }, scoreSum: { $sum: "$score" } } },
+      ]),
+      Document.aggregate([
+        { $match: { userId } },
+        { $group: { _id: utcDay("$lastAccessed"), count: { $sum: 1 } } },
+      ]),
+      StudySession.aggregate([
+        { $match: { userId } },
+        {
+          $group: {
+            _id: utcDay("$completedAt"),
+            count: { $sum: 1 },
+            minutes: { $sum: "$durationMinutes" },
+          },
+        },
+      ]),
+      Quiz.find({ userId, completedAt: { $ne: null } })
+        .sort({ completedAt: -1 })
+        .limit(SCORE_TREND_LENGTH)
+        .select("title score completedAt")
+        .lean(),
       Document.find({ userId })
         .sort({ lastAccessed: -1 })
         .limit(5)
-        .select("title fileName lastAccessed status"),
-      Document.find({ userId, lastAccessed: { $ne: null } }).select("lastAccessed"),
+        .select("title fileName lastAccessed status")
+        .lean(),
       Quiz.find({ userId })
         .sort({ createdAt: -1 })
         .limit(5)
         .populate("documentId", "title")
-        .select("title score totalQuestions completedAt createdAt"),
+        .select("title score totalQuestions completedAt createdAt")
+        .lean(),
     ]);
 
-    // Calculate flashcard statistics from already-fetched data
-    let totalFlashcards = 0;
-    let reviewedFlashcards = 0;
-    let starredFlashcards = 0;
-
-    flashcardSets.forEach((set) => {
-      totalFlashcards += set.cards.length;
-      reviewedFlashcards += set.cards.filter((card) => card.reviewCount > 0).length;
-      starredFlashcards += set.cards.filter((card) => card.isStarred).length;
-    });
-
-    // Calculate average quiz score from already-fetched data
-    const averageScore =
-      completedQuizList.length > 0
-        ? Math.round(
-            completedQuizList.reduce((sum, quiz) => sum + quiz.score, 0) /
-              completedQuizList.length
-          )
-        : 0;
-
-    const activityDates = new Set<string>();
-    const addActivityDate = (date: Date | string | null | undefined) => {
-      if (!date) return;
-      activityDates.add(new Date(date).toISOString().slice(0, 10));
-    };
-
-    allDocumentDates.forEach((doc) => {
-      addActivityDate(doc.lastAccessed);
-    });
-    completedQuizList.forEach((quiz) => {
-      addActivityDate(quiz.completedAt);
-    });
-    flashcardSets.forEach((set) => {
-      set.cards.forEach((card) => {
-        addActivityDate(card.lastReviewed);
-      });
-    });
-
-    const studyStreak = calculateStudyStreak(activityDates);
+    const dayCounts = countByDay(flashcardDays, quizDays, documentDays, focusDays);
 
     res.json({
       success: true,
       data: {
         overview: {
-          totalDocuments,
+          totalDocuments: documentDays.reduce((total, day) => total + day.count, 0),
           totalFlashcardSets,
-          totalFlashcards,
-          reviewedFlashcards,
-          starredFlashcards,
-          totalQuizzes,
-          completedQuizzes,
-          averageScore,
-          studyStreak,
+          ...summarizeFlashcards(flashcardDays),
+          ...summarizeQuizzes(quizDays),
+          studyStreak: calculateStudyStreak(new Set(dayCounts.keys()), now),
         },
+        activity: buildActivity(dayCounts, now),
+        scoreTrend: latestScores.reverse(),
+        focus: summarizeFocus(focusDays, now),
         recentActivity: {
           documents: recentDocuments,
           quizzes: recentQuizzes,
         },
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Record a completed focus session
+// @route   POST /api/progress/sessions
+// @access  Private
+export const createStudySession = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: "Unauthorized", statusCode: 401 });
+    }
+
+    const session = await StudySession.create({
+      userId: req.user._id,
+      durationMinutes: req.body.durationMinutes,
+    });
+
+    res.status(201).json({ success: true, data: session });
   } catch (error) {
     next(error);
   }

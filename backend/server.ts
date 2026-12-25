@@ -63,6 +63,8 @@ app.use(
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Cache-Control"],
     credentials: true,
+    // Browsers cache the preflight instead of repeating it before every request
+    maxAge: 86400,
   })
 );
 

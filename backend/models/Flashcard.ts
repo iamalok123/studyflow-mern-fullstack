@@ -74,6 +74,8 @@ const flashcardSchema = new mongoose.Schema<IFlashcard>(
 // Indexes for faster queries
 flashcardSchema.index({ userId: 1, documentId: 1 });
 flashcardSchema.index({ userId: 1, workspaceId: 1 });
+flashcardSchema.index({ userId: 1, createdAt: -1 });
+flashcardSchema.index({ userId: 1, "cards._id": 1 });
 
 const Flashcard = mongoose.model<IFlashcard>("Flashcard", flashcardSchema);
 
