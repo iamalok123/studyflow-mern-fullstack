@@ -46,15 +46,21 @@ export const branchColors = [
 export const getColor = (index) => branchColors[index % branchColors.length];
 
 // Constants for layout
-const X_SPACING = {
-  0: 0,
-  1: 550,
-  2: 950,
-  3: 1300,
-  4: 1600
-};
+/** Card widths by depth, matching the classes in MindmapNodes. */
+const WIDTHS = [256, 288, 240, 192];
+const GAP = 64;
 
-const Y_SPACING = 120; // Minimum vertical space per leaf node
+const widthAt = (depth: number) => WIDTHS[Math.min(depth, WIDTHS.length - 1)];
+
+/** How far the middle of a card is from the middle of the map. */
+const distanceAt = (depth: number): number =>
+  depth === 0 ? 0 : distanceAt(depth - 1) + widthAt(depth - 1) / 2 + GAP + widthAt(depth) / 2;
+
+/** Positions are the middle of a card, so cards of any height line up with their lines. */
+const CENTERED: [number, number] = [0.5, 0.5];
+
+const EDGE_DELAYS = ['', 'delay-300', 'delay-500', 'delay-700'];
+const Y_SPACING = 104; // Minimum vertical space per leaf node
 
 /**
  * Traverses the mindmap data and builds an array of visible nodes and edges,
@@ -133,6 +139,7 @@ export const buildReactFlowGraph = (mindmapData, collapsedNodeIds = new Set()) =
     id: root.id,
     type: 'mindmapCenter',
     position: { x: 0, y: 0 },
+    origin: CENTERED,
     data: { 
       label: root.title, 
       isCollapsed: collapsedNodeIds.has(root.id),
@@ -148,7 +155,7 @@ export const buildReactFlowGraph = (mindmapData, collapsedNodeIds = new Set()) =
       const childCenterY = currentY + (child.height / 2);
       
       // X position based on depth and direction
-      const xOffset = X_SPACING[child.depth] || X_SPACING[3];
+      const xOffset = distanceAt(child.depth);
       const childX = child.direction === 'left' ? -xOffset : xOffset;
 
       // Add edge from node to child
@@ -160,6 +167,8 @@ export const buildReactFlowGraph = (mindmapData, collapsedNodeIds = new Set()) =
         targetHandle: child.direction === 'left' ? 'right' : 'left',
         type: 'smoothstep', // smooth curves for mindmaps
         animated: false,
+        // Lines fade in just after the card they lead to.
+        className: `animate-in fade-in fill-mode-both duration-500 ${EDGE_DELAYS[Math.min(child.depth, 3)]}`,
         style: { 
           stroke: getColor(child.colorIndex).line, 
           strokeWidth: 4 - Math.min(child.depth, 2) // Thinner lines for deeper branches
@@ -171,6 +180,7 @@ export const buildReactFlowGraph = (mindmapData, collapsedNodeIds = new Set()) =
         id: child.id,
         type: 'mindmapBranch',
         position: { x: childX, y: childCenterY },
+        origin: CENTERED,
         data: {
           id: child.id,
           label: child.title,

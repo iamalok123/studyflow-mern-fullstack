@@ -1,116 +1,71 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FileText, Trash2, BookOpen, BrainCircuit, Clock } from 'lucide-react';
-import moment from 'moment';
+import { Link } from 'react-router-dom';
+import { BookOpen, BrainCircuit, FileText, Trash2 } from 'lucide-react';
+import { formatDate, formatFileSize, timeAgo } from '../../lib/format';
+import type { IDocumentItem } from '../../types/models';
+import { preloadOnIntent } from '../layout/preloadOnIntent';
 
-// Helper function to format file size
-const formatFileSize = (bytes) => {
-  if (bytes === undefined || bytes === null) return 'N/A';
-
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let size = bytes;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex++;
-  }
-
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
+const STATUS_STYLES = {
+  Ready: 'bg-emerald-50 text-emerald-800',
+  Processing: 'bg-amber-50 text-amber-800',
+  Failed: 'bg-rose-50 text-rose-800',
 };
 
-const DocumentCard = ({ document, onDelete }) => {
-  const navigate = useNavigate();
+interface DocumentCardProps {
+  document: IDocumentItem & { flashcardCount?: number; quizCount?: number };
+  onDelete: (document: IDocumentItem) => void;
+  index?: number;
+}
 
-  const handleNavigate = () => {
-    navigate(`/documents/${document._id}`);
-  };
-
-  const handleDelete = (e) => {
-    e.stopPropagation();
-    onDelete(document);
-  };
+const DocumentCard: React.FC<DocumentCardProps> = ({ document, onDelete, index = 0 }) => {
+  const path = `/documents/${document._id}`;
+  const { flashcardCount, quizCount } = document;
 
   return (
-    <div
-      onClick={handleNavigate}
-      className='relative group app-panel app-panel-hover p-5 flex flex-col justify-between cursor-pointer'
+    <article
+      className='rise app-panel app-panel-hover group relative flex flex-col p-5'
+      style={{ '--i': index } as React.CSSProperties}
+      {...preloadOnIntent(path)}
     >
-      {/* Handle Selection */}
-      <div>
-        <div className='flex items-start justify-between gap-3 mb-4'>
-          <div className='shrink-0 w-12 h-12 app-icon-tile group-hover:scale-110 transition-transform duration-300'>
-            <FileText
-              className='w-6 h-6 text-white'
-              strokeWidth={2}
-            />
-          </div>
-
-          <button
-            onClick={handleDelete}
-            className='opacity-100 sm:opacity-0 sm:group-hover:opacity-100 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-100 rounded-lg transition-all duration-300'
-          >
-            <Trash2
-              className='w-4 h-4'
-              strokeWidth={2}
-            />
-          </button>
-        </div>
-
-        {/* Title */}
-        <h3 className='text-base font-semibold text-slate-900 truncate mb-2'>
-          {document.title}
-        </h3>
-
-        {/* Document Info */}
-        <div className='flex items-center gap-3 text-sm text-slate-500 mb-3'>
-          {document.fileSize !== undefined && (
-            <div>
-              <span className='font-medium'>{formatFileSize(document.fileSize)}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Stats Section */}
-        <div className='flex items-center gap-3'>
-          {document.flashcardCount !== undefined && (
-            <div className='flex items-center gap-1.5 px-2.5 py-1.5 bg-[#EEF6F2] border border-emerald-100 rounded-lg'>
-              <BookOpen
-                className='w-3.5 h-3.5 text-emerald-600'
-                strokeWidth={2}
-              />
-              <span className='text-xs font-semibold text-emerald-700'>{document.flashcardCount} Flashcards</span>
-            </div>
-          )}
-
-          {document.quizCount !== undefined && (
-            <div className='flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 rounded-lg'>
-              <BrainCircuit
-                className='w-3.5 h-3.5 text-emerald-600'
-                strokeWidth={2}
-              />
-              <span className='text-xs font-semibold text-emerald-600'>{document.quizCount} Quizzes</span>
-            </div>
-          )}
-        </div>
+      <div className='mb-4 flex items-start justify-between gap-3'>
+        <span className='grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800 transition-[rotate] duration-300 ease-out-soft group-hover:-rotate-6'>
+          <FileText className='h-6 w-6' strokeWidth={2} aria-hidden='true' />
+        </span>
+        <button
+          type='button'
+          onClick={() => onDelete(document)}
+          aria-label={`Delete ${document.title}`}
+          className='relative z-10 -mr-1 -mt-1 grid h-10 w-10 place-items-center rounded-xl text-slate-500 transition-colors duration-200 hover:bg-rose-50 hover:text-rose-700'
+        >
+          <Trash2 className='h-4 w-4' strokeWidth={2} aria-hidden='true' />
+        </button>
       </div>
 
-      {/* Footer Section */}
-      <div className='mt-5 pt-4 border-t border-slate-100'>
-        <div className='flex items-center gap-1.5 text-xs text-slate-500'>
-          <Clock
-            className='w-3.5 h-3.5 text-slate-400'
-            strokeWidth={2}
-          />
-          <span>Uploaded on {moment(document.createdAt).format('MMM DD, YYYY')}</span>
-        </div>
+      <h3 className='line-clamp-2 min-h-12 text-base font-bold leading-6 text-slate-950 wrap-anywhere'>
+        {/* The link covers the whole card, so the card stays one target for mouse and keyboard. */}
+        <Link to={path} className='after:absolute after:inset-0 after:rounded-2xl'>{document.title}</Link>
+      </h3>
+
+      <div className='mt-3 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-semibold text-slate-600'>
+        <span className={`rounded-full px-2.5 py-1 font-bold ${STATUS_STYLES[document.status] ?? 'bg-slate-100 text-slate-700'}`}>{document.status ?? 'Ready'}</span>
+        {!!flashcardCount && (
+          <span className='flex items-center gap-1'>
+            <BookOpen className='h-3.5 w-3.5 text-card' aria-hidden='true' /> {flashcardCount} <span className='sr-only'>flashcard sets</span>
+          </span>
+        )}
+        {!!quizCount && (
+          <span className='flex items-center gap-1'>
+            <BrainCircuit className='h-3.5 w-3.5 text-quiz' aria-hidden='true' /> {quizCount} <span className='sr-only'>quizzes</span>
+          </span>
+        )}
+        <span>{formatFileSize(document.fileSize)}</span>
       </div>
 
-      {/* Hover Indicator */}
-      <div className='absolute inset-0 bg-linear-to-br from-emerald-500 to-teal-500 opacity-0 group-hover:opacity-10 transition-opacity duration-200 rounded-xl pointer-events-none' />
-    </div>
+      <p className='mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-slate-600'>
+        {document.lastAccessed ? `Opened ${timeAgo(document.lastAccessed)}` : `Uploaded ${formatDate(document.createdAt ?? document.uploadDate)}`}
+      </p>
+    </article>
   );
 };
 
-
-export default DocumentCard
+export default DocumentCard;

@@ -125,7 +125,7 @@ describe("Frontend ChatInterface Component Tests", () => {
 
     // Should stop loading and show Generation stopped text
     await waitFor(() => {
-      expect(screen.getByText(/⏹️ Generation stopped\./i)).toBeDefined();
+      expect(screen.getByText(/Generation stopped\./i)).toBeDefined();
     });
 
     // Cleanup promise

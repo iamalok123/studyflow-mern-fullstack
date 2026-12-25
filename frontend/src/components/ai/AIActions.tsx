@@ -1,170 +1,134 @@
-import React, { useState } from 'react'
-import { useParams } from 'react-router-dom';
-import { Sparkles, BookOpen, Lightbulb } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { FileText, Lightbulb } from 'lucide-react';
 import aiService from '../../services/aiService';
-import toast from 'react-hot-toast';
-import MarkdownRenderer from '../common/MarkdownRenderer';
-import Modal from '../common/Modal';
+import { queries } from '../../lib/queries';
+import { useResource } from '../../lib/resource';
+import AnswerPanel from './AnswerPanel';
+import { FinishedAnswer, useAnswerStream } from './useAnswerStream';
 
+/** The API rejects longer concepts. */
+const MAX_CONCEPT_LENGTH = 200;
+const GENERAL_CONCEPTS = ['The main idea', 'The key terms', 'The most important example', 'Common mistakes'];
 
-const AiActions = () => {
-  const { id: documentId } = useParams();
-  const [loadingAction, setLoadingAction] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalContent, setModalContent] = useState("");
-  const [modalTitle, setModalTitle] = useState("");
-  const [concept, setConcept] = useState("");
+type Action = { kind: 'summary' } | { kind: 'explain'; concept: string };
 
-  const handleGenerateSummary = async () => {
-    setLoadingAction("summary");
-    try {
-      const { summary } = await aiService.generateSummary(documentId);
-      setModalTitle("Generated Summary");
-      setModalContent(summary);
-      setIsModalOpen(true);
-    } catch (error) {
-      toast.error(error?.error || error?.message || "Failed to generate summary.");
-    } finally {
-      setLoadingAction(null);
-    }
+const AIActions: React.FC = () => {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { data: document } = useResource(queries.document(id));
+  const { live, isStreaming, run, stop } = useAnswerStream();
+  const [concept, setConcept] = useState('');
+  const [action, setAction] = useState<Action | null>(null);
+  const [answer, setAnswer] = useState<FinishedAnswer | null>(null);
+
+  // The mindmap already names this document's topics, so offer those first.
+  const topics = (document?.mindmap?.children ?? []).map((node) => node.title).filter(Boolean).slice(0, 6);
+  const suggestions = topics.length ? topics : GENERAL_CONCEPTS;
+
+  const start = async (next: Action) => {
+    const finished = run(({ onChunk, onCitations, signal, onStatus }) =>
+      next.kind === 'summary'
+        ? aiService.streamSummary(id, onChunk, onCitations, signal, onStatus)
+        : aiService.streamExplain(id, next.concept, onChunk, onCitations, signal, onStatus)
+    );
+    if (!finished) return;
+    setAction(next);
+    setAnswer(await finished);
   };
 
-  const handleExplainConcept = async (e) => {
-    e.preventDefault();
-    if (!concept.trim()) {
-      toast.error("Please enter a concept to explain.");
-      return;
-    }
-    setLoadingAction("explain");
-    try {
-      const { explanation } = await aiService.explainConcept(
-        documentId,
-        concept
-      );
-      setModalTitle(`Explanation of "${concept}"`);
-      setModalContent(explanation);
-      setIsModalOpen(true);
-      setConcept("");
-    } catch (error) {
-      toast.error(error?.error || error?.message || "Failed to explain concept.");
-    } finally {
-      setLoadingAction(null);
-    }
+  const explain = (text: string) => {
+    const trimmed = text.trim().slice(0, MAX_CONCEPT_LENGTH);
+    if (trimmed) start({ kind: 'explain', concept: trimmed });
   };
 
+  const resolvePage = useCallback(
+    (page: number) => () => navigate(`/documents/${id}?tab=content&page=${page}`),
+    [id, navigate]
+  );
 
   return (
-    <>
-      <div className="app-panel overflow-hidden">
-        {/* Header */}
-        <div className='px-6 py-5 border-b border-slate-200/80 bg-[#EEF6F2]/70'>
-          <div className='flex items-center gap-3'>
-            <div className='h-10 w-10 app-icon-tile'>
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h3 className='text-slate-950 font-black text-lg'>AI Assistant</h3>
-              <p className='text-slate-600 text-xs font-medium'>Powered by advanced AI</p>
-            </div>
-          </div>
+    <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-[2fr_3fr]">
+        <div className="app-panel flex flex-col items-start p-5 sm:p-6">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950">
+            <FileText className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+            Summarize
+          </h3>
+          <p className="mt-1.5 mb-5 text-sm leading-relaxed text-slate-600">
+            The overview, the key points and the takeaway from the whole document.
+          </p>
+          <button
+            type="button"
+            onClick={() => start({ kind: 'summary' })}
+            disabled={isStreaming}
+            className="app-primary-action mt-auto h-11"
+          >
+            Summarize document
+          </button>
         </div>
 
-        <div className='p-6 space-y-6'>
-          {/* Generate Summary */}
-          <div className='group app-soft-panel p-5 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:bg-white'>
-            <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
-              <div className='flex-1'>
-                <div className='flex items-center gap-2.5 mb-2'>
-                  <div className='shrink-0 h-8 w-8 rounded-xl border border-emerald-200/70 bg-emerald-50 flex items-center justify-center text-emerald-600 shadow-xs'>
-                    <BookOpen
-                      className="w-4 h-4 text-emerald-600"
-                      strokeWidth={2}
-                    />
-                  </div>
-                  <h4 className='font-bold text-slate-900 text-sm tracking-tight'>
-                    Generate Summary
-                  </h4>
-                </div>
-                <p className='text-sm text-slate-600 leading-relaxed'>
-                  Get a concise summary of the document
-                </p>
-              </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            explain(concept);
+          }}
+          className="app-panel p-5 sm:p-6"
+        >
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950">
+            <Lightbulb className="h-5 w-5 text-amber-600" aria-hidden="true" />
+            Explain a concept
+          </h3>
+          <div className="mt-4 flex gap-2">
+            <input
+              type="text"
+              value={concept}
+              maxLength={MAX_CONCEPT_LENGTH}
+              onChange={(event) => setConcept(event.target.value)}
+              placeholder="Type any term or idea from the document"
+              aria-label="Concept to explain"
+              className="app-input h-11 min-w-0 flex-1 rounded-xl px-4 placeholder:text-slate-500"
+            />
+            <button type="submit" disabled={isStreaming || !concept.trim()} className="app-primary-action h-11 shrink-0">
+              Explain
+            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {suggestions.map((suggestion) => (
               <button
-                onClick={handleGenerateSummary}
-                disabled={loadingAction === "summary"}
-                className='app-primary-action shrink-0 h-10 px-5'
+                key={suggestion}
+                type="button"
+                disabled={isStreaming}
+                onClick={() => {
+                  setConcept(suggestion);
+                  explain(suggestion);
+                }}
+                className="press min-h-8 cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-left text-xs font-bold text-slate-700 transition-colors hover:border-emerald-400 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loadingAction === "summary" ? (
-                  <span className='flex items-center gap-2'>
-                    <div className='h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin' />
-                    <span>Summarizing...</span>
-                  </span>
-                ) : (
-                  <span>Summarize</span>
-                )}
+                {suggestion}
               </button>
-            </div>
+            ))}
           </div>
-
-          {/* Explain Concept */}
-          <div className='group app-soft-panel p-5 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:bg-white'>
-            <form onSubmit={handleExplainConcept}>
-              <div className='flex items-center gap-2.5 mb-2'>
-                <div className='shrink-0 h-8 w-8 rounded-xl bg-linear-to-br from-amber-100 to-orange-100 border border-amber-200/60 flex items-center justify-center text-amber-600 shadow-xs'>
-                  <Lightbulb
-                    className="w-4 h-4 text-amber-600"
-                    strokeWidth={2}
-                  />
-                </div>
-                <h4 className='font-bold text-slate-900 text-sm tracking-tight'>
-                  Explain a concept
-                </h4>
-              </div>
-              <p className='text-sm text-slate-600 leading-relaxed mb-4'>
-                Get a detailed explanation of any concept in the document
-              </p>
-              <div className='flex items-center gap-3'>
-                <input
-                  type="text"
-                  value={concept}
-                  onChange={(e) => setConcept(e.target.value)}
-                  placeholder="e.g., 'React Hooks' or 'Promises'"
-                  className="app-input flex-1 h-11 rounded-xl px-4"
-                  disabled={loadingAction === "explain"}
-                />
-
-                <button
-                  type="submit"
-                  disabled={loadingAction === "explain" || !concept.trim()}
-                  className='app-primary-action shrink-0 h-11 px-5'
-                >
-                  {loadingAction === "explain" ? (
-                    <span className='flex items-center gap-2'>
-                      <div className='h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin' />
-                      <span>Explaining...</span>
-                    </span>
-                  ) : (
-                    <span>Explain</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        </form>
       </div>
 
-      {/* Result Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={modalTitle}
-      >
-        <div className="max-h-[60vh] overflow-y-auto prose prose-sm max-w-none prose-slate">
-          <MarkdownRenderer content={modalContent} />
+      {action && (
+        <div className="rise">
+          <AnswerPanel
+            title={action.kind === 'summary' ? 'Summary' : action.concept}
+            text={answer?.text ?? ''}
+            outcome={answer?.outcome}
+            error={answer?.error}
+            live={isStreaming ? live : null}
+            subject="your document"
+            onStop={stop}
+            onRegenerate={() => start(action)}
+            resolvePage={resolvePage}
+          />
         </div>
-      </Modal>
-    </>
-  )
-}
+      )}
+    </div>
+  );
+};
 
-export default AiActions
+export default AIActions;

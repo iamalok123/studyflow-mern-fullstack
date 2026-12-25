@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, AlertCircle } from 'lucide-react';
-import Spinner from '../common/Spinner';
+import { AlertCircle, ChevronLeft, ChevronRight, ExternalLink, FileText, ZoomIn, ZoomOut } from 'lucide-react';
+import { Skeleton } from '../ui/Skeleton';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
@@ -11,197 +11,186 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url
 ).toString();
 
+const GAP = 16;
+const MAX_PAGE_WIDTH = 1000;
+const A4_RATIO = 1.414;
+const TOOL = 'press grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40';
+
 interface PdfViewerProps {
   url: string | null;
+  /** Page to open at. */
+  page?: number;
+  /** Change this to jump to `page` again after the reader has scrolled away. */
+  jumpKey?: string;
 }
 
-const PdfViewer: React.FC<PdfViewerProps> = ({ url }) => {
-  const isSafePdfUrl = Boolean(
-    url && (url.startsWith('https://') || url.startsWith('/') || url.startsWith('blob:'))
-  );
-  const safeUrl = isSafePdfUrl ? url : null;
+const Notice = ({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children?: React.ReactNode }) => (
+  <div className="flex flex-col items-center rounded-xl bg-slate-50 px-6 py-14 text-center">
+    <Icon className="mb-3 h-10 w-10 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
+    <h3 className="text-lg font-extrabold text-slate-950">{title}</h3>
+    {children}
+  </div>
+);
 
-  const [numPages, setNumPages] = useState<number | null>(null);
-  const [pageNumber, setPageNumber] = useState<number>(1);
-  const [scale, setScale] = useState<number>(1.0);
-  const [error, setError] = useState<string | null>(
-    url && !isSafePdfUrl ? 'Invalid or untrusted PDF URL scheme.' : null
-  );
-  
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number | null>(null);
+const PdfViewer: React.FC<PdfViewerProps> = ({ url, page, jumpKey }) => {
+  const isSafePdfUrl = Boolean(url && (url.startsWith('https://') || url.startsWith('/') || url.startsWith('blob:')));
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [numPages, setNumPages] = useState(0);
+  const [width, setWidth] = useState(0);
+  const [scale, setScale] = useState(1);
+  const [current, setCurrent] = useState(1);
+  const [range, setRange] = useState<[number, number]>([0, 0]);
+  // Height divided by width for each page whose size is known; the rest assume page 1's shape.
+  const [ratios, setRatios] = useState<Record<number, number>>({});
 
-  // Responsive width calculation
-  useEffect(() => {
-    const observer = new ResizeObserver((entries) => {
-      if (entries[0]?.contentRect?.width) {
-        setContainerWidth(entries[0].contentRect.width);
-      }
-    });
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
+  const pageWidth = Math.max(0, Math.min(width - GAP * 2, MAX_PAGE_WIDTH)) * scale;
+  // Page positions are computed, not measured, so scrolling never has to read layout for each page.
+  const tops = useMemo(() => {
+    const result = [GAP];
+    for (let index = 1; index <= numPages; index++) {
+      result.push(result[index - 1] + pageWidth * (ratios[index] ?? ratios[1] ?? A4_RATIO) + GAP);
     }
+    return result;
+  }, [numPages, pageWidth, ratios]);
 
-    return () => observer.disconnect();
-  }, []);
+  /** Works out which pages are on screen, plus one screen either side. */
+  const updateRange = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller?.clientHeight || !numPages) return;
+    const { scrollTop, clientHeight } = scroller;
+    const pageAt = (y: number) => {
+      const next = tops.findIndex((top) => top > y);
+      return Math.min(numPages, Math.max(1, next === -1 ? numPages : next));
+    };
+    const first = pageAt(scrollTop - clientHeight);
+    const last = pageAt(scrollTop + clientHeight * 2);
+    setRange((previous) => (previous[0] === first && previous[1] === last ? previous : [first, last]));
+    setCurrent(pageAt(scrollTop + clientHeight / 3));
+  }, [numPages, tops]);
 
-  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
-    setNumPages(numPages);
-    setPageNumber(1);
-    setError(null);
-  };
-
-  const onDocumentLoadError = (err: Error) => {
-    console.error('Failed to load PDF', err);
-    setError(err.message || 'Failed to load the document.');
-  };
-
-  const changePage = (offset: number) => {
-    setPageNumber(prevPageNumber => {
-      const newPageNumber = prevPageNumber + offset;
-      return Math.min(Math.max(1, newPageNumber), numPages || 1);
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const observer = new ResizeObserver(() => {
+      if (scroller.clientWidth) setWidth(scroller.clientWidth);
+      updateRange();
     });
+    observer.observe(scroller);
+    scroller.addEventListener('scroll', updateRange, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', updateRange);
+    };
+  }, [updateRange]);
+
+  // Zooming, resizing, or learning a page's real size moves every page: keep the reader at the same spot.
+  const previousTops = useRef(tops);
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const before = previousTops.current;
+    previousTops.current = tops;
+    if (!scroller || before === tops || before.length !== tops.length) return;
+    const index = before.findIndex((top) => top > scroller.scrollTop) - 1;
+    if (index < 0) return;
+    const progress = (scroller.scrollTop - before[index]) / (before[index + 1] - before[index]);
+    scroller.scrollTop = tops[index] + progress * (tops[index + 1] - tops[index]);
+  }, [tops]);
+
+  const goToPage = (target: number) => {
+    const scroller = scrollerRef.current;
+    if (scroller && numPages) scroller.scrollTop = tops[Math.min(numPages, Math.max(1, target)) - 1] - GAP / 2;
   };
 
-  const previousPage = () => changePage(-1);
-  const nextPage = () => changePage(1);
-  
-  const zoomIn = () => setScale(prev => Math.min(prev + 0.2, 3.0));
-  const zoomOut = () => setScale(prev => Math.max(prev - 0.2, 0.5));
+  // Jump once per request, as soon as the page positions are known.
+  const doneJump = useRef<string | null>(null);
+  const isReady = numPages > 0 && pageWidth > 0 && ratios[1] !== undefined;
+  useEffect(() => {
+    const request = `${jumpKey}:${page}`;
+    if (!page || !isReady || doneJump.current === request) return;
+    doneJump.current = request;
+    goToPage(page);
+  });
 
-  if (!url) {
+  if (!url) return <Notice icon={FileText} title="No file to show" />;
+  if (!isSafePdfUrl || error) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
-        <FileText size={48} className="mb-4 opacity-50" />
-        <p>No document URL provided</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-rose-600 bg-rose-50 rounded-lg border border-rose-200">
-        <AlertCircle size={48} className="mb-4 opacity-75" />
-        <h3 className="text-lg font-semibold mb-2">Error Loading Document</h3>
-        <p className="text-sm text-center max-w-md">{error}</p>
-        <p className="text-xs mt-4 text-slate-500">
-          The document might be too large, corrupted, or unavailable due to CORS policies.
-        </p>
-        {safeUrl && (
-          <a 
-            href={safeUrl} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="mt-6 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-medium"
-          >
-            View PDF Externally
+      <Notice icon={AlertCircle} title="This PDF couldn't be shown">
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600">{error ?? 'Its address is not a trusted one.'}</p>
+        {isSafePdfUrl && (
+          <a href={url} target="_blank" rel="noopener noreferrer" className="app-primary-action mt-5 h-11">
+            Open the original file
           </a>
         )}
-      </div>
+      </Notice>
     );
   }
 
   return (
-    <div className="flex flex-col bg-slate-100 rounded-lg border border-slate-200 overflow-hidden w-full h-full min-h-[60vh] max-h-[85vh]">
-      
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 bg-white border-b border-slate-200 shadow-sm z-10 shrink-0">
-        
-        {/* Pagination */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            onClick={previousPage}
-            disabled={pageNumber <= 1}
-            className="p-1.5 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Previous Page"
-          >
-            <ChevronLeft size={20} />
+    <div className="flex h-[calc(100dvh-10rem)] min-h-104 w-full flex-col overflow-hidden bg-slate-100 sm:h-[calc(100dvh-13rem)]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 py-1.5">
+        <div className="flex items-center">
+          <button type="button" onClick={() => goToPage(current - 1)} disabled={current <= 1} className={TOOL} title="Previous Page">
+            <ChevronLeft className="h-5 w-5" />
           </button>
-          
-          <span className="text-xs sm:text-sm font-medium text-slate-700 tabular-nums whitespace-nowrap">
-            {pageNumber} <span className="text-slate-400 font-normal">/</span> {numPages || '--'}
+          <span className="px-1 text-sm font-bold whitespace-nowrap tabular-nums text-slate-700">
+            {current} / {numPages || '--'}
           </span>
-          
-          <button
-            onClick={nextPage}
-            disabled={pageNumber >= (numPages || 1)}
-            className="p-1.5 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Next Page"
-          >
-            <ChevronRight size={20} />
+          <button type="button" onClick={() => goToPage(current + 1)} disabled={current >= numPages} className={TOOL} title="Next Page">
+            <ChevronRight className="h-5 w-5" />
           </button>
         </div>
-
-        {/* Zoom Controls */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={zoomOut}
-            disabled={scale <= 0.5}
-            className="p-1.5 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-50 transition-colors"
-            title="Zoom Out"
-          >
-            <ZoomOut size={18} />
+        <div className="flex items-center">
+          <button type="button" onClick={() => setScale((value) => Math.max(0.5, value - 0.2))} disabled={scale <= 0.5} className={TOOL} title="Zoom Out">
+            <ZoomOut className="h-4.5 w-4.5" />
           </button>
-          
-          <span className="text-xs font-medium text-slate-500 w-10 sm:w-12 text-center tabular-nums">
-            {Math.round(scale * 100)}%
-          </span>
-          
-          <button
-            onClick={zoomIn}
-            disabled={scale >= 3.0}
-            className="p-1.5 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-50 transition-colors"
-            title="Zoom In"
-          >
-            <ZoomIn size={18} />
+          <span className="w-12 text-center text-xs font-bold tabular-nums text-slate-700">{Math.round(scale * 100)}%</span>
+          <button type="button" onClick={() => setScale((value) => Math.min(3, value + 0.2))} disabled={scale >= 3} className={TOOL} title="Zoom In">
+            <ZoomIn className="h-4.5 w-4.5" />
           </button>
         </div>
-        
-        {/* External Link */}
-        <div>
-          {safeUrl && (
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-medium text-emerald-600 hover:text-emerald-700 hover:underline px-2 py-1"
-            >
-              Open Original
-            </a>
-          )}
-        </div>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open Original"
+          className="press inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+        >
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Open Original</span>
+        </a>
       </div>
 
-      {/* PDF Container (Scrollable) */}
-      <div 
-        ref={containerRef}
-        className="flex-1 overflow-auto bg-slate-100 p-4 custom-scrollbar relative flex justify-center items-start"
-      >
+      <div ref={scrollerRef} className="relative flex-1 overflow-auto [overflow-anchor:none]">
         <Document
-          file={safeUrl}
-          onLoadSuccess={onDocumentLoadSuccess}
-          onLoadError={onDocumentLoadError}
-          loading={
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Spinner />
-            </div>
-          }
-          className="flex flex-col items-center drop-shadow-md"
+          file={url}
+          onLoadSuccess={async (pdf) => {
+            setNumPages(pdf.numPages);
+            const { width: w, height: h } = (await pdf.getPage(1)).getViewport({ scale: 1 });
+            setRatios({ 1: h / w });
+          }}
+          onLoadError={(loadError) => {
+            console.error('Failed to load PDF', loadError);
+            setError('The file may be too large, damaged, or not reachable from here.');
+          }}
+          loading={<Skeleton className="mx-auto mt-4 h-[70vh] w-[min(100%-2rem,62rem)] rounded-none" />}
         >
-          <Page 
-            pageNumber={pageNumber} 
-            scale={scale} 
-            width={containerWidth ? Math.min(containerWidth - 32, 1000) : undefined}
-            renderTextLayer={true}
-            renderAnnotationLayer={true}
-            className="bg-white"
-            loading={
-              <div className="flex items-center justify-center p-12 bg-white w-full h-full min-h-100">
-                <Spinner />
-              </div>
-            }
-          />
+          <div className="relative mx-auto" style={{ width: pageWidth, height: tops[numPages] }}>
+            {pageWidth > 0 &&
+              Array.from({ length: range[0] ? range[1] - range[0] + 1 : 0 }, (_, offset) => range[0] + offset).map((number) => (
+                <div key={number} className="absolute left-0 bg-white shadow-sm" style={{ top: tops[number - 1], width: pageWidth, height: tops[number] - tops[number - 1] - GAP }}>
+                  <Page
+                    pageNumber={number}
+                    width={pageWidth}
+                    loading={null}
+                    onLoadSuccess={({ originalWidth, originalHeight }) => {
+                      const ratio = originalHeight / originalWidth;
+                      setRatios((known) => (known[number] === ratio ? known : { ...known, [number]: ratio }));
+                    }}
+                  />
+                </div>
+              ))}
+          </div>
         </Document>
       </div>
     </div>
