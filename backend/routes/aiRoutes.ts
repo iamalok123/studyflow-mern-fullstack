@@ -16,6 +16,9 @@ import {
   getWorkspaceMindmap,
   workspaceGenerateFlashcards,
   workspaceGenerateQuiz,
+  streamDocumentSummary,
+  streamExplainConcept,
+  streamWorkspaceSummary,
 } from "../controllers/aiController.js";
 import protect from "../middlewares/auth.js";
 import { validateRequest } from "../middlewares/validateRequest.js";
@@ -26,6 +29,11 @@ router.use(protect);
 
 const documentBodyValidation: ValidationChain[] = [
   body("documentId").isMongoId().withMessage("Invalid document id"),
+];
+
+const conceptValidation: ValidationChain[] = [
+  ...documentBodyValidation,
+  body("concept").trim().isLength({ min: 1, max: 200 }).withMessage("Concept must be between 1 and 200 characters"),
 ];
 
 router.post(
@@ -60,6 +68,8 @@ router.get(
 
 router.post("/generate-summary", documentBodyValidation, validateRequest, generateSummary);
 
+router.post("/stream-summary", documentBodyValidation, validateRequest, streamDocumentSummary);
+
 router.post(
   "/chat",
   [
@@ -82,13 +92,12 @@ router.post(
 
 router.post(
   "/explain-concept",
-  [
-    ...documentBodyValidation,
-    body("concept").trim().isLength({ min: 1, max: 200 }).withMessage("Concept must be between 1 and 200 characters"),
-  ],
+  conceptValidation,
   validateRequest,
   explainConcept
 );
+
+router.post("/stream-explain", conceptValidation, validateRequest, streamExplainConcept);
 
 router.get(
   "/chat-history/:documentId",
@@ -129,6 +138,13 @@ router.post(
   [body("workspaceId").isMongoId().withMessage("Invalid workspace id")],
   validateRequest,
   workspaceGenerateSummary
+);
+
+router.post(
+  "/workspace-stream-summary",
+  [body("workspaceId").isMongoId().withMessage("Invalid workspace id")],
+  validateRequest,
+  streamWorkspaceSummary
 );
 
 router.post(
