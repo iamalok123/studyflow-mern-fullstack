@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IUser } from '../types/models';
+import { clearResources } from '../lib/resource';
 
 export interface AuthContextType {
   user: IUser | null;
@@ -23,6 +24,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    clearResources();
     setUser(null);
     setIsAuthenticated(false);
     navigate('/');
@@ -56,6 +58,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'token' || event.key === 'user') {
+        // Another tab may have switched accounts.
+        if (event.key === 'token') clearResources();
         checkAuthStatus();
       }
     };
@@ -65,6 +69,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [checkAuthStatus]);
 
   const login = useCallback((userData: IUser, token: string) => {
+    clearResources();
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);

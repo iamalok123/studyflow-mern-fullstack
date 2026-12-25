@@ -6,6 +6,24 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { Toaster } from 'react-hot-toast'
 import { GoogleOAuthProvider } from '@react-oauth/google'
+import { pages, preloadRoute } from './lib/routes'
+
+if (localStorage.getItem('token')) {
+  // Fetch the shell, the page and its data together instead of one after another.
+  import('./pages/Auth/ProtectedRoute').catch(() => {});
+  preloadRoute(window.location.pathname);
+
+  // Once the first page has settled, have the other main pages ready.
+  const preloadPages = () => {
+    for (const page of [pages.dashboard, pages.documents, pages.workspaces, pages.review, pages.flashcards, pages.quizzes]) {
+      page().catch(() => {});
+    }
+  };
+  window.addEventListener('load', () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(preloadPages, { timeout: 5000 });
+    else setTimeout(preloadPages, 2000);
+  });
+}
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const app = (

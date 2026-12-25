@@ -1,22 +1,19 @@
 import React from 'react'
-import AppLayout from '../../components/layout/AppLayout';
 import { Navigate, Outlet } from 'react-router-dom';
+import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../context/useAuth';
 
 const ProtectedRoute = () => {
-    const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
-    if (loading) {
-        return <div>Loading...</div>;
-    }
+  if (loading) return <div className='app-bg h-dvh' role='status' aria-label='Loading' />;
+  if (!isAuthenticated) return <Navigate to='/' replace />;
 
-    return isAuthenticated ? (
-        <AppLayout>
-            <Outlet />
-        </AppLayout>
-    ) : (
-        <Navigate to="/" replace />
-    );
+  return (
+    <AppLayout>
+      <Outlet />
+    </AppLayout>
+  );
 }
 
 export default ProtectedRoute
