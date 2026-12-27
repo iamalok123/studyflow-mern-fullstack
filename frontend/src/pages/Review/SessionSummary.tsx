@@ -21,11 +21,11 @@ const LABELS: [Rating, string][] = [
 
 const SessionSummary: React.FC<SessionSummaryProps> = ({ tally, remaining, saving, onContinue }) => {
   const total = tally.again + tally.hard + tally.good + tally.easy;
-  const recalled = Math.round(((total - tally.again) / total) * 100);
+  const recalled = total ? Math.round(((total - tally.again) / total) * 100) : 0;
 
   return (
     <div className="app-panel pop mx-auto max-w-xl p-8 text-center sm:p-10">
-      <ProgressRing value={recalled} label="Recalled" size={148} stroke={12} color="var(--color-card)">
+      <ProgressRing value={recalled} label="Recalled" size={148} stroke={12} color="#10B981">
         <span>
           <AnimatedNumber value={recalled} suffix="%" className="block text-3xl font-bold text-foreground" />
           <span className="text-xs font-bold text-slate-600">recalled</span>
@@ -33,7 +33,7 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({ tally, remaining, savin
       </ProgressRing>
       <h2 className="mt-5 text-2xl font-bold text-foreground">Review complete</h2>
       <p className="mt-1 text-sm text-slate-600">
-        {total} {total === 1 ? 'answer' : 'answers'} rated. Each card is scheduled for its next visit.
+        {total} {total === 1 ? 'answer' : 'answers'} rated. Each card is scheduled for its next visit, and cards you found hard come back sooner.
       </p>
       <dl className="mt-6 grid grid-cols-4 gap-2">
         {LABELS.map(([rating, label], index) => (

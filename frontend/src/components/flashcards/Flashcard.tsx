@@ -25,7 +25,7 @@ const Flashcard: React.FC<FlashcardProps> = ({ flashcard, onToggleStar, isFlippe
       <div
         inert={isAnswer !== isFlipped}
         className={`col-start-1 row-start-1 flex min-h-80 flex-col justify-between gap-6 rounded-3xl border p-6 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.25)] backface-hidden sm:p-8 ${
-          isAnswer ? 'rotate-y-180 border-emerald-200 bg-[#EFF8F4]' : 'border-border bg-white'
+          isAnswer ? 'rotate-y-180 border-emerald-200 bg-emerald-50' : 'border-border bg-white'
         }`}
       >
         <div className="flex items-start justify-between">
