@@ -1,10 +1,11 @@
 import PublicHeader from '@/components/home/PublicHeader';
 import SiteFooter from '@/components/home/SiteFooter';
 import HeroSection from '@/components/home/HeroSection';
-import HowItWorks from '@/components/home/HowItWorks';
+import DemoReplay from '@/components/home/DemoReplay';
 import FeaturesSection from '@/components/home/FeaturesSection';
+import HowItWorks from '@/components/home/HowItWorks';
 import TutorSection from '@/components/home/TutorSection';
-import WeekSection from '@/components/home/WeekSection';
+import FaqSection from '@/components/home/FaqSection';
 
 export default function Home() {
   return (
@@ -12,10 +13,11 @@ export default function Home() {
       <PublicHeader />
       <main className='overflow-x-clip'>
         <HeroSection />
-        <HowItWorks />
+        <DemoReplay />
         <FeaturesSection />
+        <HowItWorks />
         <TutorSection />
-        <WeekSection />
+        <FaqSection />
       </main>
       <SiteFooter />
     </div>

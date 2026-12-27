@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import Ribbons from '@/components/home/motion/Ribbons';
+import WordsIn from '@/components/home/motion/WordsIn';
 import type { IDashboard } from '../../types/models';
 import { preloadOnIntent } from '../layout/preloadOnIntent';
 import type { ActivityItem } from './activity';
@@ -45,12 +47,13 @@ const DashboardHero: React.FC<{ dashboard: IDashboard; activity: ActivityItem[];
   return (
     <section className={cn('rise app-panel relative flex flex-col justify-between overflow-hidden p-6 sm:p-8', className)}>
       <div className='pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_100%_0%,rgba(16,185,129,0.10),transparent_60%)]' aria-hidden='true' />
+      <Ribbons className='absolute -right-24 -bottom-24 h-56 w-[36rem] opacity-25' />
       <div className='relative'>
         <p className='flex items-center gap-2 text-sm font-medium text-muted-foreground'>
           <CalendarDays className='h-4 w-4' aria-hidden='true' /> {today.format(new Date())}
         </p>
-        <h1 className='mt-3 text-3xl font-bold tracking-tight text-balance wrap-anywhere text-foreground sm:text-4xl'>
-          {greeting()}{username && <>, <span className='text-brand-strong'>{username}</span></>}
+        <h1 className='mt-3 text-3xl font-medium tracking-tight text-balance wrap-anywhere text-foreground sm:text-4xl'>
+          <WordsIn text={`${greeting()}${username ? ',' : ''}`} />{username && <span className='word-in text-brand-strong' style={{ animationDelay: '180ms' }}>{username}</span>}
         </h1>
         <p className='mt-3 max-w-xl text-base leading-relaxed text-muted-foreground'>{step.text}</p>
       </div>

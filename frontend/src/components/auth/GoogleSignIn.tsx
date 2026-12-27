@@ -1,4 +1,5 @@
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 interface GoogleSignInProps {
   text: 'signin_with' | 'signup_with';
@@ -8,6 +9,7 @@ interface GoogleSignInProps {
 
 /** "Or continue with Google", shown only when a Google client ID is configured. */
 const GoogleSignIn = ({ text, onSuccess, onError }: GoogleSignInProps) => {
+  const { theme } = useTheme();
   if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) return null;
   return (
     <>
@@ -17,7 +19,7 @@ const GoogleSignIn = ({ text, onSuccess, onError }: GoogleSignInProps) => {
         <span className='h-px flex-1 bg-border' />
       </div>
       <div className='mx-auto flex w-full max-w-80 justify-center overflow-hidden'>
-        <GoogleLogin onSuccess={onSuccess} onError={onError} shape='rectangular' size='large' width='320' text={text} theme='outline' />
+        <GoogleLogin onSuccess={onSuccess} onError={onError} shape='rectangular' size='large' width='320' text={text} theme={theme === 'dark' ? 'filled_black' : 'outline'} key={theme} />
       </div>
     </>
   );

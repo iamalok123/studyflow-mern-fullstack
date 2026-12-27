@@ -72,16 +72,16 @@ const ProfilePage = () => {
     <div className='app-page max-w-3xl space-y-6 pb-10'>
       <PageHeader title='Profile Settings' subtitle='Manage your account information and security' />
 
-      <div className='rise flex items-center gap-4 rounded-2xl bg-primary p-5 text-white sm:gap-6 sm:p-8'>
-        <span className='pop grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-400 text-2xl font-bold text-foreground sm:h-20 sm:w-20 sm:text-3xl'>
+      <div className='rise flex items-center gap-4 glow-border relative overflow-hidden rounded-2xl bg-[#0F172A] p-5 text-[#F8FAFC] sm:gap-6 sm:p-8 dark:bg-card'>
+        <span className='pop grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-[#34D399] text-2xl font-bold text-[#022C22] sm:h-20 sm:w-20 sm:text-3xl'>
           {user?.profileImage
             ? <img src={user.profileImage} alt='' className='h-full w-full object-cover' referrerPolicy='no-referrer' />
             : (user?.username?.[0]?.toUpperCase() ?? <User aria-hidden='true' />)}
         </span>
         <div className='min-w-0'>
           <p className='truncate text-xl font-bold tracking-tight sm:text-2xl'>{user?.username}</p>
-          <p className='truncate text-sm text-slate-300'>{user?.email}</p>
-          {user?.createdAt && <p className='mt-1 text-xs font-semibold text-emerald-300'>Studying here since {formatDate(user.createdAt)}</p>}
+          <p className='truncate text-sm text-[#CBD5E1]'>{user?.email}</p>
+          {user?.createdAt && <p className='mt-1 text-xs font-semibold text-[#6EE7B7]'>Studying here since {formatDate(user.createdAt)}</p>}
         </div>
       </div>
 

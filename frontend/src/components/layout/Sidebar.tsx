@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '../../context/useAuth';
 import { clearFocus } from '../focus/focusTimer';
 import { RailTip } from './RailTip';
+import ThemeToggle from '@/components/theme/ThemeToggle';
 import SidebarNav from './SidebarNav';
 
 const FOOTER_BUTTON = 'flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground';
@@ -84,8 +85,9 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
       <div className='flex-1 overflow-y-auto px-3 pb-4'>
         <SidebarNav onNavigate={onClose} />
       </div>
-      <div className='shrink-0 border-t border-sidebar-border p-3'>
+      <div className='flex shrink-0 items-center gap-2 border-t border-sidebar-border p-3'>
         <LogoutButton />
+        <ThemeToggle />
       </div>
     </SheetContent>
   </Sheet>

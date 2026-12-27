@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 declare global {
   interface Window {
@@ -46,6 +47,7 @@ const TurnstileWidget = ({ onToken, resetKey }: TurnstileWidgetProps) => {
   tokenHandler.current = onToken;
   const [failed, setFailed] = useState(false);
   const siteKey = turnstileSiteKey();
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (!siteKey) return;
@@ -55,7 +57,7 @@ const TurnstileWidget = ({ onToken, resetKey }: TurnstileWidgetProps) => {
         if (cancelled || !box.current || !window.turnstile) return;
         widgetId.current = window.turnstile.render(box.current, {
           sitekey: siteKey,
-          theme: 'light',
+          theme,
           size: 'flexible',
           callback: (token: string) => tokenHandler.current(token),
           'expired-callback': () => tokenHandler.current(null),
@@ -67,8 +69,10 @@ const TurnstileWidget = ({ onToken, resetKey }: TurnstileWidgetProps) => {
       cancelled = true;
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
+      // A new widget means a new token; drop the old one.
+      tokenHandler.current(null);
     };
-  }, [siteKey]);
+  }, [siteKey, theme]);
 
   useEffect(() => {
     if (resetKey && widgetId.current) {

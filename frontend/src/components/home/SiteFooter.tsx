@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import BrandMark from './BrandMark';
 
 const COLUMNS = [
-  { title: 'Product', links: [{ text: 'How it works', href: '/#how-it-works' }, { text: 'Features', href: '/#features' }, { text: 'AI tutor', href: '/#ai-tutor' }] },
+  { title: 'Product', links: [{ text: 'How it works', href: '/#how-it-works' }, { text: 'Features', href: '/#features' }, { text: 'AI tutor', href: '/#ai-tutor' }, { text: 'FAQ', href: '/#faq' }] },
   { title: 'Account', links: [{ text: 'Log in', href: '/login' }, { text: 'Create account', href: '/register' }] },
   { title: 'Legal', links: [{ text: 'Privacy Policy', href: '/privacy' }, { text: 'Terms of Service', href: '/terms' }] },
 ];

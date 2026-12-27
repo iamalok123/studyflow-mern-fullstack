@@ -6,6 +6,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '../../context/useAuth';
+import ThemeToggle from '@/components/theme/ThemeToggle';
 import FocusChip from '../focus/FocusChip';
 import { activeNavItem } from './navigation';
 import { preloadOnIntent } from './preloadOnIntent';
@@ -91,6 +92,7 @@ const Header: React.FC<HeaderProps> = ({ onOpenMenu, onOpenSearch, onSearchInten
         <kbd className='hidden rounded-md border border-border bg-secondary px-1.5 py-0.5 font-sans text-xs font-semibold text-muted-foreground md:inline'>{shortcut}</kbd>
       </button>
       <FocusChip />
+      <ThemeToggle className='hidden sm:grid' />
       <AccountMenu />
     </header>
   );
