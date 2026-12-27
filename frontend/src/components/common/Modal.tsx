@@ -29,7 +29,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, panelCl
         onEscapeKeyDown={block}
         onPointerDownOutside={block}
         aria-describedby={undefined}
-        className={cn('max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl sm:max-w-none', panelClassName)}
+        className={cn('max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl', panelClassName)}
       >
         <button
           type='button'

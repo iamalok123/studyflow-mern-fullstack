@@ -31,7 +31,8 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ collapsed = false, onNavigate }
   const { pathname } = useLocation();
   const { data } = useResource(queries.dashboard());
   const due = data?.overview?.dueFlashcards ?? 0;
-  const offset = offsetOf(activeNavItem(pathname)?.path);
+  const activePath = activeNavItem(pathname)?.path;
+  const offset = offsetOf(activePath);
 
   return (
     <nav aria-label='Main' className='relative'>
@@ -58,9 +59,8 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ collapsed = false, onNavigate }
                 onClick={onNavigate}
                 {...preloadOnIntent(path)}
                 aria-label={badge ? `${label}, ${badge} due` : label}
-                className={({ isActive }) =>
-                  `group relative mb-1 flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 ${collapsed ? 'justify-center' : ''} ${isActive ? 'text-white' : 'text-sidebar-foreground/80 hover:bg-secondary hover:text-foreground'}`
-                }
+                // A plain string: the tooltip's Slot would turn a className function into text.
+                className={`group relative mb-1 flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 ${collapsed ? 'justify-center' : ''} ${path === activePath ? 'text-white' : 'text-sidebar-foreground/80 hover:bg-secondary hover:text-foreground'}`}
               >
                 <Icon size={19} strokeWidth={2} aria-hidden='true' className='shrink-0 transition-[scale] duration-200 group-hover:scale-110' />
                 {!collapsed && <span className='flex-1 truncate'>{label}</span>}
