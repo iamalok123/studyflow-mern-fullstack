@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from "express";
 import { body, validationResult, ValidationChain } from "express-validator";
 import { register, login, getProfile, updateProfile, changePassword, googleLogin } from "../controllers/authController.js";
 import protect from "../middlewares/auth.js";
+import { requireTurnstile } from "../middlewares/turnstile.js";
 
 const router = express.Router();
 
@@ -67,8 +68,8 @@ const googleLoginValidation: ValidationChain[] = [
 ];
 
 // Public Routes
-router.post("/register", registerValidation, handleValidationErrors, register);
-router.post("/login", loginValidation, handleValidationErrors, login);
+router.post("/register", registerValidation, handleValidationErrors, requireTurnstile, register);
+router.post("/login", loginValidation, handleValidationErrors, requireTurnstile, login);
 router.post("/google", googleLoginValidation, handleValidationErrors, googleLogin);
 
 // Protected Routes
