@@ -23,7 +23,7 @@ const Reveal = ({ children, className, delay = 0 }: { children: ReactNode; class
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={cn('transition-[opacity,translate] duration-500 ease-out-soft', shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0', className)}
+      className={cn('transition-[opacity,translate] duration-300 ease-out-soft', shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0', className)}
     >
       {children}
     </div>

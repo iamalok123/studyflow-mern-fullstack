@@ -58,19 +58,16 @@ const DashboardPage = () => {
       {resumable.length > 1 && <ContinueLearning items={resumable} />}
       {latestDocument && <QuickActions documentPath={latestDocument.path} />}
 
-      {(hasTrend || hasHeatmap) && (
-        <div className='flex flex-col gap-5 lg:flex-row'>
-          {hasTrend && (
-            <Panel title='Quiz scores' className='lg:flex-7' index={6}>
-              <ScoreTrend points={dashboard.scoreTrend} />
-            </Panel>
-          )}
-          {hasHeatmap && (
-            <Panel title='Study activity' className='lg:flex-5' index={7}>
-              <ActivityHeatmap days={dashboard.activity} />
-            </Panel>
-          )}
-        </div>
+      {/* The heatmap gets a full-width row so a year fits as a short, wide strip. */}
+      {hasHeatmap && (
+        <Panel title='Study activity' index={6}>
+          <ActivityHeatmap days={dashboard.activity} />
+        </Panel>
+      )}
+      {hasTrend && (
+        <Panel title='Quiz scores' index={7}>
+          <ScoreTrend points={dashboard.scoreTrend} />
+        </Panel>
       )}
 
       {(activity.length > 0 || hasMastery(dashboard)) && (

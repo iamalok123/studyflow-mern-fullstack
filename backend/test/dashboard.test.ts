@@ -29,20 +29,20 @@ describe("Dashboard statistics", () => {
     ]);
   });
 
-  it("merges sources per day, ignores undated rows and zero-fills 84 days", () => {
+  it("merges sources per day, ignores undated rows and zero-fills a year of days", () => {
     const counts = countByDay(
       [{ _id: "2026-03-10", count: 2 }, { _id: null, count: 99 }],
       [{ _id: "2026-03-10", count: 1 }, { _id: "2020-01-01", count: 5 }]
     );
     const activity = buildActivity(counts, NOW);
 
-    expect(activity).toHaveLength(84);
-    expect(activity[83]).toEqual({ date: "2026-03-10", count: 3 });
-    expect(activity.slice(0, 83).every((day) => day.count === 0)).toBe(true);
+    expect(activity).toHaveLength(365);
+    expect(activity[364]).toEqual({ date: "2026-03-10", count: 3 });
+    expect(activity.slice(0, 364).every((day) => day.count === 0)).toBe(true);
   });
 
   it("counts streaks longer than the activity window", () => {
-    expect(calculateStudyStreak(new Set(lastUtcDays(120, NOW)), NOW)).toBe(120);
+    expect(calculateStudyStreak(new Set(lastUtcDays(400, NOW)), NOW)).toBe(400);
   });
 
   it("averages scores over completed quizzes only", () => {

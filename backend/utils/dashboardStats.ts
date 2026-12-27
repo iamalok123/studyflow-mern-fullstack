@@ -19,7 +19,7 @@ export interface FocusDayRow extends DayRow {
   minutes: number;
 }
 
-export const ACTIVITY_DAYS = 84;
+export const ACTIVITY_DAYS = 365;
 
 export const toUtcDay = (date: Date): string => date.toISOString().slice(0, 10);
 
