@@ -4,7 +4,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../../context/useAuth';
 import Reveal from './Reveal';
-import Ribbons from './motion/Ribbons';
 import SectionHeading from './SectionHeading';
 
 const FAQS = [
@@ -38,11 +37,12 @@ const FaqSection = () => {
       <section className='px-4 pb-20 sm:px-6 sm:pb-28'>
         <Reveal>
           <div className='relative isolate mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-border bg-card px-6 py-16 text-center sm:py-20'>
-            <Ribbons className='absolute inset-0 -z-10 h-full w-full opacity-60' />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_50%_50%,var(--card)_30%,transparent)]' aria-hidden='true' />
+            <div className='bg-ruled absolute inset-0 -z-20 opacity-60' aria-hidden='true' />
+            <div className='aurora absolute -top-20 -left-16 -z-10 h-72 w-72 rounded-full bg-emerald-400/25 blur-3xl' aria-hidden='true' />
+            <div className='aurora absolute -right-16 -bottom-24 -z-10 h-72 w-72 rounded-full bg-amber-300/25 blur-3xl' style={{ animationDelay: '-8s' }} aria-hidden='true' />
             <h2 className='mx-auto max-w-2xl text-4xl font-medium tracking-tight text-balance text-foreground sm:text-5xl'>What do you want to learn this week?</h2>
             <p className='mx-auto mt-4 max-w-lg text-lg text-muted-foreground'>Upload one PDF and have a summary, flashcards and a quiz in minutes.</p>
-            <Button asChild size='lg' className='group mt-8'>
+            <Button asChild size='lg' className='group mt-8 h-12 rounded-full px-7'>
               <Link to={isAuthenticated ? '/dashboard' : '/register'}>
                 {isAuthenticated ? 'Open your dashboard' : 'Start free'}
                 <ArrowRight className='transition-transform duration-200 group-hover:translate-x-0.5' />

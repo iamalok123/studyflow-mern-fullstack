@@ -9,22 +9,21 @@ import { useAuth } from '../../context/useAuth';
 import BrandMark from './BrandMark';
 
 const LINKS = [
-  { name: 'Demo', id: 'demo' },
-  { name: 'Features', id: 'features' },
   { name: 'How it works', id: 'how-it-works' },
+  { name: 'Features', id: 'features' },
+  { name: 'See it work', id: 'demo' },
   { name: 'AI tutor', id: 'ai-tutor' },
   { name: 'FAQ', id: 'faq' },
 ];
 
-/** Underlines the section currently in view. */
+/** Which home section is in the middle of the screen. */
 const useActiveSection = () => {
   const [active, setActive] = useState('');
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => entry.isIntersecting && setActive(entry.target.id)),
-      { rootMargin: '-45% 0px -50% 0px' }
-    );
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.isIntersecting && setActive(entry.target.id));
+    }, { rootMargin: '-45% 0px -50% 0px' });
     LINKS.forEach(({ id }) => {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
@@ -37,55 +36,62 @@ const useActiveSection = () => {
 const useScrolled = () => {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const update = () => setScrolled(window.scrollY > 12);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
   }, []);
   return scrolled;
 };
 
-/** Sticky header for the home and legal pages. */
+/** Floating pill navigation for the home and legal pages. */
 const PublicHeader = () => {
   const { isAuthenticated } = useAuth();
   const active = useActiveSection();
   const scrolled = useScrolled();
+
   const actions = isAuthenticated ? (
-    <Button asChild><Link to='/dashboard'>Open dashboard</Link></Button>
+    <Button asChild className='rounded-full px-5'><Link to='/dashboard'>Dashboard</Link></Button>
   ) : (
     <>
-      <Button asChild variant='ghost'><Link to='/login'>Log in</Link></Button>
-      <Button asChild><Link to='/register'>Start free</Link></Button>
+      <Button asChild variant='ghost' className='rounded-full'><Link to='/login'>Log in</Link></Button>
+      <Button asChild className='rounded-full px-5'><Link to='/register'>Get started</Link></Button>
     </>
   );
 
   return (
-    <header className={cn('sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter] duration-300', scrolled ? 'border-border bg-background/75 backdrop-blur-xl' : 'border-transparent bg-transparent')}>
-      <div className='mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
+    <header className='sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4'>
+      <div className={cn(
+        'mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full border pr-2 pl-4 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300',
+        scrolled ? 'border-border bg-background/80 shadow-[0_18px_50px_-20px_rgba(15,23,42,0.25)]' : 'border-border/60 bg-background/50',
+      )}>
         <BrandMark />
-        <nav aria-label='Main' className='hidden items-center gap-1 md:flex'>
-          {LINKS.map((link) => (
-            <a
-              key={link.id}
-              href={`/#${link.id}`}
-              aria-current={active === link.id ? 'true' : undefined}
-              className={cn('relative rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-foreground', active === link.id ? 'text-foreground' : 'text-muted-foreground')}
-            >
-              {link.name}
-              <span className={cn('absolute inset-x-3 -bottom-0.5 h-0.5 origin-left rounded-full bg-brand transition-transform duration-300 ease-out-soft', active === link.id ? 'scale-x-100' : 'scale-x-0')} />
-            </a>
-          ))}
+        <nav aria-label='Main' className='hidden items-center gap-1 lg:flex'>
+          {LINKS.map((link) => {
+            const current = active === link.id;
+            return (
+              <a
+                key={link.id}
+                href={`/#${link.id}`}
+                aria-current={current ? 'true' : undefined}
+                className={cn('relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200', current ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground')}
+              >
+                {link.name}
+                <span className={cn('absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-brand transition-opacity duration-200', current ? 'opacity-100' : 'opacity-0')} aria-hidden='true' />
+              </a>
+            );
+          })}
         </nav>
-        <div className='hidden items-center gap-2 md:flex'>
+        <div className='hidden items-center gap-1.5 lg:flex'>
           <ThemeToggle />
           {actions}
         </div>
 
-        <div className='flex items-center gap-2 md:hidden'>
+        <div className='flex items-center gap-1.5 lg:hidden'>
           <ThemeToggle />
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant='outline' size='icon' aria-label='Open menu'><Menu /></Button>
+              <Button variant='outline' size='icon' className='rounded-full' aria-label='Open menu'><Menu /></Button>
             </SheetTrigger>
             <SheetContent side='right' className='w-[min(20rem,85vw)] gap-0 p-6'>
               <SheetTitle className='sr-only'>Menu</SheetTitle>

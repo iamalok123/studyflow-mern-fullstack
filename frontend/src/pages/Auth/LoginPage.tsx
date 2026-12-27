@@ -62,15 +62,15 @@ const LoginPage = () => {
     <AuthLayout
       title='Welcome back'
       subtitle='Sign in to pick up where you left off.'
-      footer={<>New to StudyFlow? <Link to='/register' className='font-semibold text-brand-strong hover:underline'>Create an account</Link></>}
+      footer={<>New to StudyFlow? <Link to='/register' className='font-semibold text-brand-strong'>Create an account</Link></>}
     >
-      <form onSubmit={handleSubmit} className='grid gap-4'>
+      <form onSubmit={handleSubmit} className='grid gap-3.5'>
         <AuthField id='email' label='Email' icon={Mail} type='email' value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete='email' placeholder='you@example.com' />
         <AuthField id='password' label='Password' icon={Lock} type='password' value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete='current-password' placeholder='Your password' />
         <TurnstileWidget onToken={setToken} resetKey={resetKey} />
         {error && <p role='alert' className='rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700'>{error}</p>}
-        <Button type='submit' size='lg' disabled={loading || (needsCheck && !token)} className='group mt-1 w-full'>
-          {loading ? <><Loader2 className='animate-spin' aria-hidden='true' /> Signing in</> : <>Sign in <ArrowRight className='transition-transform duration-200 group-hover:translate-x-0.5' aria-hidden='true' /></>}
+        <Button type='submit' size='lg' disabled={loading || (needsCheck && !token)} className='mt-1 h-11 w-full rounded-full hover:bg-primary'>
+          {loading ? <><Loader2 className='animate-spin' aria-hidden='true' /> Signing in</> : <>Sign in <ArrowRight aria-hidden='true' /></>}
         </Button>
       </form>
       <GoogleSignIn text='signin_with' onSuccess={handleGoogle} onError={() => setError('Google sign-in failed. Please try again.')} />

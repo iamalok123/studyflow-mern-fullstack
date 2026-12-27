@@ -13,7 +13,7 @@ const GoogleSignIn = ({ text, onSuccess, onError }: GoogleSignInProps) => {
   if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) return null;
   return (
     <>
-      <div className='my-5 flex items-center gap-3 text-xs font-medium text-muted-foreground'>
+      <div className='my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground'>
         <span className='h-px flex-1 bg-border' />
         or continue with
         <span className='h-px flex-1 bg-border' />

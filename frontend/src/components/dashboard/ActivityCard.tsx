@@ -18,7 +18,7 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, streak, className
   const hint = studiedToday ? 'Done for today. Come back tomorrow.' : current > 0 ? 'Study today to keep your streak.' : 'Start a streak today with one short session.';
 
   return (
-    <section aria-label='Study streak' className={cn('rise relative flex flex-col overflow-hidden rounded-2xl bg-[#0F172A] p-5 text-[#F8FAFC] sm:p-6 glow-border dark:bg-card', className)}>
+    <section aria-label='Study streak' className={cn('rise relative flex flex-col overflow-hidden rounded-2xl bg-[#0F172A] p-5 text-[#F8FAFC] sm:p-6 panel-sheen dark:border dark:border-border dark:bg-card', className)}>
       <div className='pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl' aria-hidden='true' />
       <div className='relative flex items-start justify-between gap-3'>
         <div>

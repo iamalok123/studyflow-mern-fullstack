@@ -32,7 +32,7 @@ const TutorSection = () => {
             ))}
           </ul>
         </div>
-        <div ref={ref} className='glow-border rounded-3xl bg-card p-5 shadow-xl sm:p-6' aria-hidden='true'>
+        <div ref={ref} className='panel-sheen rounded-3xl border border-border bg-card p-5 shadow-xl sm:p-6' aria-hidden='true'>
           <div className='min-h-72'>
             {stage >= 1 && (
               <div className='rise flex justify-end'>

@@ -1,95 +1,72 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUp, BookOpenCheck, Brain, FileText, Flame, Layers, ListChecks, MessageSquareQuote, Paperclip, Sparkles, Timer } from 'lucide-react';
+import { ArrowRight, Atom, BookOpen, Calculator, Check, Code2, Globe2, Landmark, Leaf, Scale, Sparkles, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../../context/useAuth';
 import Marquee from './motion/Marquee';
-import Ribbons from './motion/Ribbons';
-import Typewriter from './motion/Typewriter';
+import StudyScene from './motion/StudyScene';
 import WordsIn from './motion/WordsIn';
 
-const QUESTIONS = [
-  'Summarise chapter 4 of my biology notes…',
-  'Why does the SN1 reaction prefer tertiary carbons?',
-  'Make 20 flashcards from this lecture…',
-  'Quiz me on the French Revolution…',
-  'Explain eigenvalues like I am new to this…',
-];
-
-const CHIPS = [
-  { icon: Sparkles, text: 'Summarise a chapter' },
-  { icon: MessageSquareQuote, text: 'Answers with page numbers' },
-  { icon: BookOpenCheck, text: 'Spaced flashcards' },
-  { icon: ListChecks, text: 'Quizzes with explanations' },
-  { icon: Flame, text: 'Daily streak' },
-  { icon: Timer, text: 'Focus timer' },
-  { icon: Brain, text: 'Mind maps' },
-  { icon: Layers, text: 'Workspaces' },
-  { icon: FileText, text: 'Explain any term' },
+const SUBJECTS = [
+  { icon: Leaf, label: 'Biology' },
+  { icon: Atom, label: 'Organic chemistry' },
+  { icon: Landmark, label: 'World history' },
+  { icon: Calculator, label: 'Calculus' },
+  { icon: TrendingUp, label: 'Economics' },
+  { icon: Scale, label: 'Law' },
+  { icon: Code2, label: 'Computer science' },
+  { icon: BookOpen, label: 'Literature' },
+  { icon: Globe2, label: 'Geography' },
 ];
 
 const HeroSection = () => {
   const { isAuthenticated } = useAuth();
-  const start = isAuthenticated ? '/dashboard' : '/register';
-
   return (
-    <section className='relative isolate overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24'>
-      <div className='bg-grid pointer-events-none absolute inset-0 -z-10 mask-[radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]' aria-hidden='true' />
-      <div className='pointer-events-none absolute -top-40 left-1/2 -z-10 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-3xl dark:bg-emerald-500/10' aria-hidden='true' />
+    <section className='relative isolate -mt-[4.5rem] overflow-hidden pt-[4.5rem] sm:-mt-20 sm:pt-20'>
+      {/* Notebook paper and soft colour behind everything */}
+      <div className='bg-ruled absolute inset-0 -z-20 mask-[radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent)] opacity-70' aria-hidden='true' />
+      <div className='aurora absolute -top-24 -left-24 -z-10 h-[26rem] w-[26rem] rounded-full bg-emerald-400/20 blur-3xl' aria-hidden='true' />
+      <div className='aurora absolute top-10 right-[-6rem] -z-10 h-[22rem] w-[22rem] rounded-full bg-amber-300/20 blur-3xl' style={{ '--aurora': '22s', animationDelay: '-6s' } as React.CSSProperties} aria-hidden='true' />
+      <div className='aurora absolute bottom-0 left-1/3 -z-10 h-[20rem] w-[20rem] rounded-full bg-indigo-400/15 blur-3xl' style={{ '--aurora': '26s', animationDelay: '-12s' } as React.CSSProperties} aria-hidden='true' />
 
-      <div className='mx-auto max-w-6xl px-4 text-center sm:px-6'>
-        <Link to={start} className='rise group mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/70 py-1 pr-3 pl-1 text-sm text-muted-foreground shadow-xs backdrop-blur transition-colors hover:border-emerald-400/60 hover:text-foreground'>
-          <span className='relative flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'>
-            <span className='relative flex h-2 w-2'>
-              <span className='ping-soft absolute inset-0 rounded-full bg-emerald-500' />
-              <span className='relative h-2 w-2 rounded-full bg-emerald-500' />
-            </span>
-            New
-          </span>
-          Every answer now cites its page
-          <ArrowRight className='h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5' />
-        </Link>
-
-        <h1 className='mx-auto mt-7 max-w-4xl text-5xl leading-[1.02] font-medium tracking-tight text-balance text-foreground sm:text-6xl lg:text-7xl'>
-          <WordsIn text='Turn any PDF into a study plan' accent='study' delay={100} />
-        </h1>
-        <p className='rise mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground' style={{ animationDelay: '450ms' }}>
-          Upload your notes or a textbook chapter. StudyFlow writes the summary, answers your questions with page numbers, and builds flashcards and quizzes you can practise every day.
-        </p>
-      </div>
-
-      <div className='relative mt-12'>
-        <Ribbons className='absolute inset-x-0 top-1/2 -z-10 h-[24rem] w-full -translate-y-1/2 sm:h-[30rem]' />
-        <div className='rise mx-auto max-w-2xl px-4' style={{ animationDelay: '600ms' }}>
-          <div className='glow-border rounded-3xl bg-card/90 p-4 text-left shadow-2xl shadow-emerald-950/10 backdrop-blur-xl sm:p-5'>
-            <p className='min-h-14 text-base text-muted-foreground sm:text-lg'>
-              <Typewriter phrases={QUESTIONS} className='text-foreground/85' />
-            </p>
-            <div className='mt-4 flex items-center justify-between gap-3'>
-              <div className='flex items-center gap-2'>
-                <span className='grid h-9 w-9 place-items-center rounded-xl border border-border text-muted-foreground'><Paperclip className='h-4 w-4' /></span>
-                <span className='hidden items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-medium text-muted-foreground sm:inline-flex'>
-                  <FileText className='h-3.5 w-3.5 text-emerald-600' /> Biology_notes.pdf · 24 pages
-                </span>
-              </div>
-              <Button asChild variant='brand' className='group'>
-                <Link to={start}>
-                  {isAuthenticated ? 'Open dashboard' : 'Start free'}
-                  <ArrowUp className='transition-transform duration-200 group-hover:-translate-y-0.5' />
-                </Link>
-              </Button>
-            </div>
+      <div className='mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-10 sm:px-6 md:pt-16 lg:grid-cols-[1fr_1.05fr] lg:gap-8 lg:pt-20'>
+        <div>
+          <p className='rise inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700'>
+            <Sparkles className='h-3.5 w-3.5' /> Your study space for every PDF
+          </p>
+          <h1 className='mt-6 text-5xl leading-[1.02] font-medium tracking-tight text-balance text-foreground sm:text-6xl lg:text-[4rem]'>
+            <WordsIn text='Learn faster from your own notes' accent='faster' />
+          </h1>
+          <p className='rise mt-6 max-w-xl text-lg leading-8 text-muted-foreground' style={{ animationDelay: '450ms' }}>
+            Upload a lecture, chapter or paper. StudyFlow explains it, quizzes you on it and brings it back right before you forget.
+          </p>
+          <div className='rise mt-8 flex flex-col gap-3 sm:flex-row' style={{ animationDelay: '550ms' }}>
+            <Button asChild size='lg' className='group h-12 rounded-full px-7'>
+              <Link to={isAuthenticated ? '/dashboard' : '/register'}>
+                {isAuthenticated ? 'Open your dashboard' : 'Start learning free'}
+                <ArrowRight className='transition-transform duration-200 group-hover:translate-x-0.5' />
+              </Link>
+            </Button>
+            <Button asChild size='lg' variant='outline' className='h-12 rounded-full px-6'><a href='#how-it-works'>See how it works</a></Button>
           </div>
-          <p className='mt-5 text-center text-sm text-muted-foreground'>Free to start. No credit card. Works on any device.</p>
+          <ul className='rise mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground' style={{ animationDelay: '650ms' }}>
+            {['Free to start', 'Answers cite the page', 'Works on any device'].map((point) => (
+              <li key={point} className='flex items-center gap-1.5'><Check className='h-4 w-4 text-emerald-600' /> {point}</li>
+            ))}
+          </ul>
         </div>
+        <StudyScene />
       </div>
 
-      <Marquee className='mx-auto mt-12 max-w-5xl' duration={45}>
-        {CHIPS.map(({ icon: Icon, text }) => (
-          <span key={text} className='inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-xs'>
-            <Icon className='h-4 w-4 text-emerald-600' aria-hidden='true' /> {text}
-          </span>
-        ))}
-      </Marquee>
+      <div className='mx-auto max-w-6xl px-4 pb-14 sm:px-6'>
+        <p className='text-center text-xs font-semibold tracking-wider text-muted-foreground uppercase'>Students use it for</p>
+        <Marquee className='mt-4' duration={45}>
+          {SUBJECTS.map(({ icon: Icon, label }) => (
+            <span key={label} className='inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-4 py-2 text-sm font-medium whitespace-nowrap text-foreground'>
+              <Icon className='h-4 w-4 text-emerald-600' /> {label}
+            </span>
+          ))}
+        </Marquee>
+      </div>
     </section>
   );
 };

@@ -63,17 +63,19 @@ const RegisterPage = () => {
     <AuthLayout
       title='Create your account'
       subtitle='Free to start. Upload your first PDF in under a minute.'
-      footer={<>Already have an account? <Link to='/login' className='font-semibold text-brand-strong hover:underline'>Sign in</Link></>}
+      footer={<>Already have an account? <Link to='/login' className='font-semibold text-brand-strong'>Sign in</Link></>}
     >
-      <form onSubmit={handleSubmit} className='grid gap-4'>
+      <form onSubmit={handleSubmit} className='grid gap-3.5'>
         <AuthField id='username' label='Username' icon={User} value={username} onChange={(event) => setUsername(event.target.value)} required minLength={3} autoComplete='username' placeholder='e.g. alex_studies' />
         <AuthField id='email' label='Email' icon={Mail} type='email' value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete='email' placeholder='you@example.com' />
-        <AuthField id='password' label='Password' icon={Lock} type='password' value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} autoComplete='new-password' placeholder='At least 8 characters' />
+        <div className='grid gap-3.5 sm:grid-cols-2'>
+        <AuthField id='password' label='Password' icon={Lock} type='password' value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} autoComplete='new-password' placeholder='8+ characters' />
         <AuthField id='confirm-password' label='Confirm password' icon={ShieldCheck} type='password' value={confirm} onChange={(event) => setConfirm(event.target.value)} required autoComplete='new-password' placeholder='Type it again' />
+        </div>
         <TurnstileWidget onToken={setToken} resetKey={resetKey} />
         {error && <p role='alert' className='rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700'>{error}</p>}
-        <Button type='submit' size='lg' disabled={loading || (needsCheck && !token)} className='group mt-1 w-full'>
-          {loading ? <><Loader2 className='animate-spin' aria-hidden='true' /> Creating account</> : <>Create account <ArrowRight className='transition-transform duration-200 group-hover:translate-x-0.5' aria-hidden='true' /></>}
+        <Button type='submit' size='lg' disabled={loading || (needsCheck && !token)} className='mt-1 h-11 w-full rounded-full hover:bg-primary'>
+          {loading ? <><Loader2 className='animate-spin' aria-hidden='true' /> Creating account</> : <>Create account <ArrowRight aria-hidden='true' /></>}
         </Button>
       </form>
       <GoogleSignIn text='signup_with' onSuccess={handleGoogle} onError={() => setError('Google sign-up failed. Please try again.')} />

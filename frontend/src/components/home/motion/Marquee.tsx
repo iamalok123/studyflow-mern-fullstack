@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** An endless row that scrolls sideways and pauses on hover. The second copy is hidden from screen readers. */
+/** An endless row that scrolls sideways. The second copy is hidden from screen readers. */
 const Marquee = ({ children, className, duration = 40, reverse = false }: { children: ReactNode; className?: string; duration?: number; reverse?: boolean }) => (
   <div className={cn('marquee overflow-hidden', className)}>
     <div
