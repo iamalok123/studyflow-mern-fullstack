@@ -15,8 +15,8 @@ const LoadError: React.FC<LoadErrorProps> = ({ title, error, onRetry, children }
     <span className='mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-700'>
       <CloudOff className='h-7 w-7' strokeWidth={1.75} aria-hidden='true' />
     </span>
-    <h2 className='text-xl font-black text-slate-950'>{title}</h2>
-    <p className='mb-6 mt-2 text-sm leading-relaxed text-slate-600'>{errorMessage(error, 'Check your connection and try again.')}</p>
+    <h2 className='text-xl font-bold text-foreground'>{title}</h2>
+    <p className='mb-6 mt-2 text-sm leading-relaxed text-muted-foreground'>{errorMessage(error, 'Check your connection and try again.')}</p>
     <div className='flex flex-wrap items-center justify-center gap-3'>
       <Button onClick={onRetry}>
         <RotateCcw className='h-4 w-4' strokeWidth={2.5} aria-hidden='true' /> Try Again

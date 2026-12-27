@@ -1,8 +1,7 @@
-import React, { memo, ReactNode, useEffect, useId, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { memo, ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { useDialogFocus } from '../layout/useDialogFocus';
-import { usePresence } from '../layout/usePresence';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 interface ModalProps {
   isOpen: boolean;
@@ -20,66 +19,34 @@ const HoldWhileClosing = memo(
   (_, next) => !next.isOpen
 );
 
-let scrollLocks = 0;
-const lockBodyScroll = () => {
-  scrollLocks += 1;
-  document.body.style.overflow = 'hidden';
-  return () => {
-    scrollLocks -= 1;
-    if (!scrollLocks) document.body.style.overflow = '';
-  };
-};
-
-const ModalPanel: React.FC<ModalProps> = ({ isOpen, onClose, title, children, panelClassName, busy }) => {
-  const panel = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  const dismiss = () => {
-    if (!busy) onClose();
-  };
-  useDialogFocus(panel, isOpen, dismiss);
-  useEffect(() => (isOpen ? lockBodyScroll() : undefined), [isOpen]);
-
+/** A shadcn dialog with the app's props: focus trap, Escape and outside click come from Radix. */
+const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, panelClassName = 'max-w-lg p-5 sm:p-8', busy }) => {
+  const block = (event: Event) => busy && event.preventDefault();
   return (
-    <div className='fixed inset-0 z-50 overflow-y-auto overscroll-contain' inert={!isOpen}>
-      <div
-        className={`fixed inset-0 bg-slate-950/50 ${isOpen ? 'animate-in fade-in duration-200' : 'animate-out fade-out fill-mode-forwards duration-150'}`}
-        onClick={dismiss}
-        aria-hidden='true'
-      />
-      <div className='pointer-events-none flex min-h-full items-center justify-center p-3 sm:p-6'>
-        <div
-          ref={panel}
-          role='dialog'
-          aria-modal='true'
-          aria-labelledby={titleId}
-          tabIndex={-1}
-          className={`app-panel pointer-events-auto relative w-full outline-none ${panelClassName} ${isOpen
-            ? 'animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-300 ease-out-soft'
-            : 'animate-out fade-out zoom-out-95 fill-mode-forwards duration-150'}`}
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={block}
+        onPointerDownOutside={block}
+        aria-describedby={undefined}
+        className={cn('max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl sm:max-w-none', panelClassName)}
+      >
+        <button
+          type='button'
+          onClick={onClose}
+          disabled={busy}
+          aria-label='Close dialog'
+          className='absolute top-4 right-4 z-10 grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:top-5 sm:right-5'
         >
-          <button
-            type='button'
-            onClick={dismiss}
-            disabled={busy}
-            aria-label='Close dialog'
-            className='absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors duration-200 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-40 sm:top-6 sm:right-6'
-          >
-            <X className='h-5 w-5' strokeWidth={2} />
-          </button>
-          <HoldWhileClosing isOpen={isOpen}>
-            <h2 id={titleId} className='mb-5 pr-10 text-xl font-black tracking-tight text-slate-950 sm:text-2xl'>{title}</h2>
-            {children}
-          </HoldWhileClosing>
-        </div>
-      </div>
-    </div>
+          <X className='h-4.5 w-4.5' />
+        </button>
+        <HoldWhileClosing isOpen={isOpen}>
+          <DialogTitle className='mb-1 pr-10 text-xl font-bold tracking-tight text-foreground sm:text-2xl'>{title}</DialogTitle>
+          <div className='mt-4'>{children}</div>
+        </HoldWhileClosing>
+      </DialogContent>
+    </Dialog>
   );
-};
-
-/** Rendered in a portal so an animated ancestor can never clip or offset it. */
-const Modal: React.FC<ModalProps> = ({ panelClassName = 'max-w-lg p-5 sm:p-8', ...props }) => {
-  const mounted = usePresence(props.isOpen);
-  return mounted ? createPortal(<ModalPanel {...props} panelClassName={panelClassName} />, document.body) : null;
 };
 
 export default Modal;

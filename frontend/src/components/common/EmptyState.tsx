@@ -11,7 +11,7 @@ interface EmptyStateProps {
 }
 
 const EmptyState: React.FC<EmptyStateProps> = ({ onActionClick, title, description, buttonText, icon: Icon = FileText }) => (
-  <div className='rise flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-200 bg-[#EEF6F2]/60 px-6 py-14 text-center'>
+  <div className='rise flex flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-300/70 bg-card px-6 py-14 text-center'>
     {/* Two sheets fanned behind the icon hint at the content that will live here. */}
     <div className='relative mb-6 h-20 w-20' aria-hidden='true'>
       <div className='absolute inset-2 -rotate-12 rounded-2xl border border-emerald-200 bg-emerald-100' />
@@ -20,8 +20,8 @@ const EmptyState: React.FC<EmptyStateProps> = ({ onActionClick, title, descripti
         <Icon className='h-8 w-8' strokeWidth={1.75} />
       </div>
     </div>
-    <h3 className='mb-2 text-xl font-black text-slate-950'>{title}</h3>
-    <p className='max-w-md text-sm font-medium leading-relaxed text-slate-600'>{description}</p>
+    <h3 className='mb-2 text-xl font-bold text-foreground'>{title}</h3>
+    <p className='max-w-md text-sm leading-relaxed text-muted-foreground'>{description}</p>
     {onActionClick && buttonText && (
       <Button onClick={onActionClick} className='mt-6'>
         <Plus size={16} strokeWidth={2.5} aria-hidden='true' />
