@@ -1,11 +1,12 @@
 import axiosInstance from '../utils/axiosInstance';
 import { API_PATHS } from '../utils/apiPaths';
 
-const login = async (email: string, password: string) => {
+const login = async (email: string, password: string, turnstileToken?: string) => {
     try {
         const response = await axiosInstance.post(API_PATHS.AUTH.LOGIN, {
             email,
             password,
+            ...(turnstileToken && { turnstileToken }),
         });
         return response.data;
     } catch (error: any) {
@@ -13,12 +14,13 @@ const login = async (email: string, password: string) => {
     }
 };
 
-const register = async (username: string, email: string, password: string) => {
+const register = async (username: string, email: string, password: string, turnstileToken?: string) => {
     try {
         const response = await axiosInstance.post(API_PATHS.AUTH.REGISTER, {
             username,
             email,
             password,
+            ...(turnstileToken && { turnstileToken }),
         });
         return response.data;
     } catch (error: any) {
