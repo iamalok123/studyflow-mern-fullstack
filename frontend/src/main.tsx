@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext.jsx'
 import { Toaster } from 'react-hot-toast'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { pages, preloadRoute } from './lib/routes'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 if (localStorage.getItem('token')) {
   // Fetch the shell, the page and its data together instead of one after another.
@@ -29,8 +30,10 @@ const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const app = (
   <BrowserRouter>
     <AuthProvider>
-      <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
-      <App />
+      <TooltipProvider delayDuration={250}>
+        <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
+        <App />
+      </TooltipProvider>
     </AuthProvider>
   </BrowserRouter>
 );
