@@ -12,6 +12,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 const GAP = 16;
+// Fetch only the byte ranges needed for the pages on screen instead of the whole file up front.
+const PDF_OPTIONS = { disableAutoFetch: true, disableStream: false };
 const MAX_PAGE_WIDTH = 1000;
 const A4_RATIO = 1.414;
 const TOOL = 'press grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40';
@@ -164,6 +166,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ url, page, jumpKey }) => {
       <div ref={scrollerRef} className="relative flex-1 overflow-auto [overflow-anchor:none]">
         <Document
           file={url}
+          options={PDF_OPTIONS}
           onLoadSuccess={async (pdf) => {
             setNumPages(pdf.numPages);
             const { width: w, height: h } = (await pdf.getPage(1)).getViewport({ scale: 1 });

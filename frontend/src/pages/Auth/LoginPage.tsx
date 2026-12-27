@@ -9,6 +9,7 @@ import GoogleSignIn from '@/components/auth/GoogleSignIn';
 import TurnstileWidget, { turnstileSiteKey } from '@/components/auth/TurnstileWidget';
 import { useAuth } from '../../context/useAuth';
 import authService from '../../services/authService';
+import { preloadRoute } from '../../lib/routes';
 
 const problem = (error: any, fallback: string): string => error?.error || error?.message || fallback;
 
@@ -26,6 +27,8 @@ const LoginPage = () => {
   const finish = (response: any, message: string) => {
     const { token: jwt, user } = response.data;
     login(user, jwt);
+    // Start loading the dashboard's data now, alongside the page change.
+    preloadRoute('/dashboard');
     toast.success(message);
     navigate('/dashboard');
   };

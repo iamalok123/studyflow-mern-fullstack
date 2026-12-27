@@ -9,6 +9,7 @@ import GoogleSignIn from '@/components/auth/GoogleSignIn';
 import TurnstileWidget, { turnstileSiteKey } from '@/components/auth/TurnstileWidget';
 import { useAuth } from '../../context/useAuth';
 import authService from '../../services/authService';
+import { preloadRoute } from '../../lib/routes';
 
 const problem = (error: any, fallback: string): string => error?.error || error?.message || fallback;
 
@@ -50,6 +51,7 @@ const RegisterPage = () => {
     try {
       const response = await authService.googleLogin(credentialResponse.credential);
       login(response.data.user, response.data.token);
+      preloadRoute('/dashboard');
       toast.success('Signed up with Google!');
       navigate('/dashboard');
     } catch (failure) {

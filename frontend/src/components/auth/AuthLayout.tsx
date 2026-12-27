@@ -1,7 +1,9 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import StudyScene from '@/components/home/motion/StudyScene';
 import WordsIn from '@/components/home/motion/WordsIn';
+import { pages } from '@/lib/routes';
+import { warmApi } from '@/lib/warmup';
 
 interface AuthLayoutProps {
   title: string;
@@ -14,7 +16,20 @@ interface AuthLayoutProps {
  * One still screen for login and sign-up: the form on the left, a moving study desk on the right.
  * No logo, no theme switch and no hover effects, so the form is the only thing to act on.
  */
-const AuthLayout = ({ title, subtitle, children, footer }: AuthLayoutProps) => (
+const AuthLayout = ({ title, subtitle, children, footer }: AuthLayoutProps) => {
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test') return;
+    // While the person types, wake the API and fetch the signed-in shell and dashboard code.
+    warmApi();
+    const preload = () => {
+      import('../../pages/Auth/ProtectedRoute').catch(() => {});
+      pages.dashboard().catch(() => {});
+    };
+    const idle = window.requestIdleCallback?.(preload, { timeout: 1500 }) ?? window.setTimeout(preload, 600);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(idle) : window.clearTimeout(idle));
+  }, []);
+
+  return (
   <div className='grid h-dvh overflow-hidden bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'>
     <main className='relative isolate flex min-h-0 flex-col overflow-y-auto px-5 py-5 sm:px-10'>
       <div className='aurora pointer-events-none absolute -top-32 -left-32 -z-10 h-80 w-80 rounded-full bg-emerald-400/15 blur-3xl' aria-hidden='true' />
@@ -43,6 +58,7 @@ const AuthLayout = ({ title, subtitle, children, footer }: AuthLayoutProps) => (
       </div>
     </aside>
   </div>
-);
+  );
+};
 
 export default AuthLayout;

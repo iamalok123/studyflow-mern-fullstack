@@ -23,7 +23,7 @@ const TABLE: [RegExp, () => Promise<unknown>, ((q: Queries, id: string) => any)?
   [/^\/workspaces$/, pages.workspaces, (q) => q.workspaces()],
   [/^\/workspaces\/([^/]+)$/, pages.workspace, (q, id) => q.workspace(id)],
   [/^\/documents$/, pages.documents, (q) => q.documents()],
-  [/^\/documents\/([^/]+)$/, pages.document, (q, id) => q.document(id)],
+  [/^\/documents\/([^/]+)$/, () => Promise.all([pages.document(), import('../components/documents/PdfViewer')]), (q, id) => q.document(id)],
   [/^\/review$/, pages.review, (q) => q.review()],
   [/^\/flashcards$/, pages.flashcards, (q) => q.decks()],
   [/^\/flashcards\/set\/[^/]+$/, pages.deck],

@@ -9,6 +9,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google'
 import { pages, preloadRoute } from './lib/routes'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
+import { warmApi } from './lib/warmup'
 
 if (localStorage.getItem('token')) {
   // Fetch the shell, the page and its data together instead of one after another.
@@ -17,14 +18,19 @@ if (localStorage.getItem('token')) {
 
   // Once the first page has settled, have the other main pages ready.
   const preloadPages = () => {
-    for (const page of [pages.dashboard, pages.documents, pages.workspaces, pages.review, pages.flashcards, pages.quizzes]) {
+    for (const page of [pages.dashboard, pages.documents, pages.workspaces, pages.review, pages.flashcards, pages.quizzes, pages.document]) {
       page().catch(() => {});
     }
+    // Opening a document should not wait for the PDF reader's code.
+    import('./components/documents/PdfViewer').catch(() => {});
   };
   window.addEventListener('load', () => {
     if ('requestIdleCallback' in window) window.requestIdleCallback(preloadPages, { timeout: 5000 });
     else setTimeout(preloadPages, 2000);
   });
+} else {
+  // Visitors are likely to sign in next: wake the API now so it is ready when they do.
+  warmApi();
 }
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
