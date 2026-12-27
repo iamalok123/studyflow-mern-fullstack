@@ -34,6 +34,14 @@ describe("Cloudflare Turnstile check", () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: "Please complete the security check" }));
   });
 
+  it("rejects an oversized token without calling Cloudflare", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const { res, next } = await run({ turnstileToken: "x".repeat(2049) });
+    expect(next).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
   it("lets a verified person through and sends Cloudflare the secret, token and IP", async () => {
     const fetch = siteverify({ success: true });
     const { next } = await run({ turnstileToken: "token-123" });
