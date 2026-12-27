@@ -47,7 +47,7 @@ const WorkspaceHeader: React.FC<{ workspace: IWorkspaceItem }> = ({ workspace })
         <Folder className="h-7 w-7" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <h1 className="text-2xl font-black tracking-tight text-balance text-slate-950 wrap-anywhere sm:text-3xl">{workspace.title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-balance text-foreground wrap-anywhere sm:text-3xl">{workspace.title}</h1>
         {workspace.description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">{workspace.description}</p>}
       </div>
       <div className="flex shrink-0">
@@ -61,7 +61,7 @@ const WorkspaceHeader: React.FC<{ workspace: IWorkspaceItem }> = ({ workspace })
 
       <CreateWorkspaceModal isOpen={isEditing} onClose={() => setIsEditing(false)} onSubmit={handleUpdate} initialData={workspace} />
       <ConfirmDialog isOpen={isConfirming} onClose={() => setIsConfirming(false)} onConfirm={handleDelete} title="Delete this workspace?" confirmText="Delete">
-        <strong className="text-slate-950">{workspace.title}</strong> and its shared chat, summary, flashcards and quizzes will be deleted. Your documents stay in your library.
+        <strong className="text-foreground">{workspace.title}</strong> and its shared chat, summary, flashcards and quizzes will be deleted. Your documents stay in your library.
       </ConfirmDialog>
     </header>
   );

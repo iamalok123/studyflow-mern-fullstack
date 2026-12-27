@@ -40,7 +40,7 @@ const SourceChips: React.FC<SourceChipsProps> = ({ citations, showTitles, onOpen
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className={`${chip} border-slate-200 bg-white text-slate-700 hover:border-slate-400`}
+          className={`${chip} border-border bg-white text-slate-700 hover:border-slate-400`}
         >
           +{hiddenCount} more
         </button>

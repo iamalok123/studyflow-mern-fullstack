@@ -8,7 +8,7 @@ interface FilterPillsProps<T extends string> {
 }
 
 const FilterPills = <T extends string>({ label, options, value, onChange }: FilterPillsProps<T>) => (
-  <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1">
+  <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-white p-1">
     {options.map((option) => (
       <button
         key={option.value}
@@ -16,7 +16,7 @@ const FilterPills = <T extends string>({ label, options, value, onChange }: Filt
         aria-pressed={value === option.value}
         onClick={() => onChange(option.value)}
         className={`press flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
-          value === option.value ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
+          value === option.value ? 'bg-primary text-white' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
         }`}
       >
         {option.label}

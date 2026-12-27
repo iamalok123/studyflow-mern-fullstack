@@ -67,7 +67,7 @@ const MindmapPanel: React.FC<MindmapPanelProps> = ({
     <section className="app-panel overflow-hidden" aria-label={title}>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-4 sm:px-6">
         <div>
-          <h3 className="text-base font-extrabold text-slate-950">{title}</h3>
+          <h3 className="text-base font-extrabold text-foreground">{title}</h3>
           <p className="text-sm text-slate-600">{description}</p>
         </div>
         {mindmap && !isGenerating && (

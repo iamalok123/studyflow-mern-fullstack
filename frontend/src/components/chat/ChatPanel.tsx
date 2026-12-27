@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowDown, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '../ui/Skeleton';
 import ChatComposer from './ChatComposer';
 import { AnswerOptions, AnswerRow, QuestionRow } from './ChatMessageRow';
@@ -36,15 +37,17 @@ const ChatSkeleton = () => (
 const PromptChips = ({ prompts, onPick }: { prompts: string[]; onPick: (prompt: string) => void }) => (
   <>
     {prompts.map((prompt, index) => (
-      <button
+      <Button
         key={prompt}
         type="button"
+        variant="outline"
+        size="sm"
         onClick={() => onPick(prompt)}
         style={{ '--i': index } as React.CSSProperties}
-        className="rise press min-h-9 cursor-pointer rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-left text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-400 hover:text-emerald-800"
+        className="rise h-auto min-h-9 rounded-full px-3.5 py-1.5 text-left font-medium whitespace-normal"
       >
         {prompt}
-      </button>
+      </Button>
     ))}
   </>
 );
@@ -78,8 +81,8 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ source, answerOptions, placeholde
                 <span className="pop mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
                   <Sparkles className="h-7 w-7" aria-hidden="true" />
                 </span>
-                <h3 className="text-xl font-black text-slate-950">Start a Conversation</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{intro}</p>
+                <h3 className="text-xl font-semibold text-foreground">Start a conversation</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{intro}</p>
                 {historyFailed && (
                   <p className="mt-2 text-sm font-semibold text-amber-800">Earlier messages couldn't be loaded.</p>
                 )}
@@ -117,19 +120,15 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ source, answerOptions, placeholde
 
         {!isFollowing && messages.length > 0 && (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-            <button
-              type="button"
-              onClick={jumpToBottom}
-              className="pop press pointer-events-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-slate-950 px-4 text-xs font-bold text-white shadow-lg hover:bg-slate-800"
-            >
-              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            <Button type="button" size="sm" onClick={jumpToBottom} className="pop pointer-events-auto rounded-full px-4 shadow-lg">
+              <ArrowDown aria-hidden="true" />
               Jump to latest
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
-      <div className="shrink-0 border-t border-slate-200/80 px-3 py-3 sm:px-6">
+      <div className="shrink-0 border-t border-border bg-secondary/40 px-3 py-3 sm:px-6">
         <ChatComposer placeholder={placeholder} isStreaming={isStreaming} disabled={isLoading} onSend={ask} onStop={stop} />
       </div>
     </section>

@@ -24,7 +24,7 @@ interface AnswerPanelProps {
 }
 
 const ACTION =
-  'press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950';
+  'press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-foreground';
 
 /** A streamed answer shown in place: status, stop, copy and regenerate. */
 const AnswerPanel: React.FC<AnswerPanelProps> = ({
@@ -37,7 +37,7 @@ const AnswerPanel: React.FC<AnswerPanelProps> = ({
     <section aria-label={title} aria-busy={Boolean(liveState)} className="app-panel">
       <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 border-b border-slate-200/80 px-5 py-2 sm:px-8">
         <div className="min-w-0">
-          <h3 className="truncate text-base font-extrabold text-slate-950">{title}</h3>
+          <h3 className="truncate text-base font-extrabold text-foreground">{title}</h3>
           {note && !liveState && <p className="text-xs font-medium text-slate-600">{note}</p>}
         </div>
         <div className="-mr-2.5 flex items-center">
@@ -48,7 +48,7 @@ const AnswerPanel: React.FC<AnswerPanelProps> = ({
             </button>
           ) : (
             <>
-              {text && <CopyButton text={text} label="Copy" className="text-slate-700 hover:bg-slate-100 hover:text-slate-950" />}
+              {text && <CopyButton text={text} label="Copy" className="text-slate-700 hover:bg-slate-100 hover:text-foreground" />}
               <button type="button" onClick={onRegenerate} className={ACTION}>
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 {outcome === 'error' ? 'Try again' : 'Regenerate'}

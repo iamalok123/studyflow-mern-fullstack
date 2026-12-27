@@ -48,7 +48,7 @@ const WorkspaceCard: React.FC<WorkspaceCardProps> = ({ workspace, onEdit, onDele
         </div>
       </div>
 
-      <h3 className='line-clamp-1 text-lg font-bold text-slate-950 wrap-anywhere'>
+      <h3 className='line-clamp-1 text-lg font-bold text-foreground wrap-anywhere'>
         <Link to={path} className='after:absolute after:inset-0 after:rounded-2xl'>{workspace.title}</Link>
       </h3>
       <p className='mt-1 line-clamp-2 min-h-10 text-sm text-slate-600'>{workspace.description || 'No description added.'}</p>
@@ -58,7 +58,7 @@ const WorkspaceCard: React.FC<WorkspaceCardProps> = ({ workspace, onEdit, onDele
           {/* One sheet per document, so fuller workspaces look fuller. */}
           <span className='flex' aria-hidden='true'>
             {Array.from({ length: Math.min(count, MAX_SHEETS) }, (_, sheet) => (
-              <span key={sheet} className='-mr-2 grid h-6 w-6 place-items-center rounded-md border border-slate-200 bg-white text-doc'>
+              <span key={sheet} className='-mr-2 grid h-6 w-6 place-items-center rounded-md border border-border bg-white text-doc'>
                 <FileText className='h-3.5 w-3.5' />
               </span>
             ))}

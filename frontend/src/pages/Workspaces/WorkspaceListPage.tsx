@@ -109,7 +109,7 @@ const WorkspaceListPage = () => {
       <CreateWorkspaceModal isOpen={isCreating || !!editing} onClose={closeForm} onSubmit={handleSubmit} initialData={editing} />
 
       <ConfirmDialog isOpen={!!toDelete} onClose={() => setToDelete(null)} onConfirm={handleDelete} title='Delete this workspace?' confirmText='Delete'>
-        <strong className='text-slate-950'>{toDelete?.title}</strong> and its shared chat, summary, flashcards and quizzes will be deleted. Your documents stay in your library.
+        <strong className='text-foreground'>{toDelete?.title}</strong> and its shared chat, summary, flashcards and quizzes will be deleted. Your documents stay in your library.
       </ConfirmDialog>
     </div>
   );

@@ -48,7 +48,7 @@ const WorkspaceGlance: React.FC<WorkspaceGlanceProps> = ({ workspace, decks, qui
             <span className={`h-2 w-2 rounded-full ${color}`} aria-hidden="true" />
             {label}
           </span>
-          <span className="mt-1 block text-2xl font-black tracking-tight text-slate-950 tabular-nums">{value}</span>
+          <span className="mt-1 block text-2xl font-bold tracking-tight text-foreground tabular-nums">{value}</span>
           <span className="block text-xs font-medium text-slate-600">{line}</span>
         </button>
       ))}

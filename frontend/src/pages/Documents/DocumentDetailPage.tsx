@@ -138,7 +138,7 @@ const DocumentDetailPage: React.FC = () => {
       <div className="mb-5">
         {document ? (
           <>
-            <h1 className="text-2xl font-black tracking-tight text-balance text-slate-950 wrap-anywhere sm:text-3xl">{document.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-balance text-foreground wrap-anywhere sm:text-3xl">{document.title}</h1>
             <DocumentFacts document={document} />
           </>
         ) : (

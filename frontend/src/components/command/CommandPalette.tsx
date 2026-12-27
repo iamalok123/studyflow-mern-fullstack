@@ -6,7 +6,7 @@ import { Command, searchCommands } from './search';
 import { useCommands } from './useCommands';
 
 const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className='rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans font-semibold'>{children}</kbd>
+  <kbd className='rounded-md border border-border bg-slate-50 px-1.5 py-0.5 font-sans font-semibold'>{children}</kbd>
 );
 
 const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -53,7 +53,7 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         tabIndex={-1}
         className='app-panel animate-in fade-in zoom-in-95 slide-in-from-top-2 relative flex max-h-[70dvh] w-full max-w-xl flex-col overflow-hidden outline-none duration-200 ease-out-soft'
       >
-        <div className='flex items-center gap-3 border-b border-slate-200 px-4'>
+        <div className='flex items-center gap-3 border-b border-border px-4'>
           <Search className='h-5 w-5 shrink-0 text-slate-500' aria-hidden='true' />
           <input
             data-autofocus
@@ -73,9 +73,9 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               setActiveId(null);
             }}
             onKeyDown={handleKeyDown}
-            className='h-14 min-w-0 flex-1 bg-transparent text-base font-medium text-slate-950 outline-none placeholder:text-slate-500'
+            className='h-14 min-w-0 flex-1 bg-transparent text-base font-medium text-foreground outline-none placeholder:text-slate-500'
           />
-          <button type='button' onClick={onClose} className='rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-950'>
+          <button type='button' onClick={onClose} className='rounded-md border border-border bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600 hover:text-foreground'>
             Esc
           </button>
         </div>
@@ -110,7 +110,7 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <p role='status' className={flat.length ? 'sr-only' : 'px-4 pb-8 pt-4 text-center text-sm font-medium text-slate-600'}>
           {flat.length ? `${flat.length} results` : isLoading ? 'Loading your library...' : `Nothing matches "${query}"`}
         </p>
-        <div className='hidden items-center gap-4 border-t border-slate-200 px-4 py-2.5 text-xs font-medium text-slate-600 sm:flex' aria-hidden='true'>
+        <div className='hidden items-center gap-4 border-t border-border px-4 py-2.5 text-xs font-medium text-slate-600 sm:flex' aria-hidden='true'>
           <span><Key>↑</Key> <Key>↓</Key> to move</span>
           <span><Key>Enter</Key> to open</span>
         </div>

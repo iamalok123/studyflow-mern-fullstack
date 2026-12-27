@@ -27,7 +27,7 @@ interface PdfViewerProps {
 const Notice = ({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children?: React.ReactNode }) => (
   <div className="flex flex-col items-center rounded-xl bg-slate-50 px-6 py-14 text-center">
     <Icon className="mb-3 h-10 w-10 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
-    <h3 className="text-lg font-extrabold text-slate-950">{title}</h3>
+    <h3 className="text-lg font-extrabold text-foreground">{title}</h3>
     {children}
   </div>
 );
@@ -128,7 +128,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ url, page, jumpKey }) => {
 
   return (
     <div className="flex h-[calc(100dvh-10rem)] min-h-104 w-full flex-col overflow-hidden bg-slate-100 sm:h-[calc(100dvh-13rem)]">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 py-1.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-white px-2 py-1.5">
         <div className="flex items-center">
           <button type="button" onClick={() => goToPage(current - 1)} disabled={current <= 1} className={TOOL} title="Previous Page">
             <ChevronLeft className="h-5 w-5" />

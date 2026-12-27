@@ -7,7 +7,7 @@ const CaughtUp = () => (
     <span className="pop mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-emerald-600 text-white">
       <Check className="h-8 w-8" strokeWidth={3} />
     </span>
-    <h2 className="text-xl font-black text-slate-950">You're all caught up</h2>
+    <h2 className="text-xl font-bold text-foreground">You're all caught up</h2>
     <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
       No cards are due right now. Cards come back here on their own just before you're likely to forget them.
     </p>

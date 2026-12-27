@@ -51,7 +51,7 @@ const AIActions: React.FC = () => {
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-[2fr_3fr]">
         <div className="app-panel flex flex-col items-start p-5 sm:p-6">
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-foreground">
             <FileText className="h-5 w-5 text-emerald-600" aria-hidden="true" />
             Summarize
           </h3>
@@ -75,7 +75,7 @@ const AIActions: React.FC = () => {
           }}
           className="app-panel p-5 sm:p-6"
         >
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-foreground">
             <Lightbulb className="h-5 w-5 text-amber-600" aria-hidden="true" />
             Explain a concept
           </h3>
@@ -103,7 +103,7 @@ const AIActions: React.FC = () => {
                   setConcept(suggestion);
                   explain(suggestion);
                 }}
-                className="press min-h-8 cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-left text-xs font-bold text-slate-700 transition-colors hover:border-emerald-400 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="press min-h-8 cursor-pointer rounded-full border border-border bg-white px-3 py-1 text-left text-xs font-bold text-slate-700 transition-colors hover:border-emerald-400 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {suggestion}
               </button>

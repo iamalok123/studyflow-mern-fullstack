@@ -31,7 +31,7 @@ class PageErrorBoundary extends Component<Props, State> {
     return (
       <div role='alert' className='app-page grid min-h-[60vh] place-items-center'>
         <div className='app-panel max-w-md p-8 text-center'>
-          <h1 className='text-xl font-black text-slate-950'>{outdated ? 'This page could not be loaded' : 'Something went wrong on this page'}</h1>
+          <h1 className='text-xl font-bold text-foreground'>{outdated ? 'This page could not be loaded' : 'Something went wrong on this page'}</h1>
           <p className='mb-6 mt-2 text-sm leading-relaxed text-slate-600'>
             {outdated
               ? 'StudyFlow may have been updated, or your connection dropped. Reload to get the latest version.'

@@ -1,5 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, Square } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 /** The API rejects longer questions. */
 const MAX_LENGTH = 1000;
@@ -41,8 +43,8 @@ const ChatComposer: React.FC<ChatComposerProps> = ({ placeholder, isStreaming, d
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto w-full max-w-3xl">
-      <div className="flex items-end gap-2 rounded-2xl border-2 border-slate-200 bg-white p-1.5 pl-4 transition-colors focus-within:border-emerald-600">
-        <textarea
+      <div className="flex items-end gap-2 rounded-2xl border border-input bg-card p-1.5 pl-2 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+        <Textarea
           ref={inputRef}
           rows={1}
           value={text}
@@ -53,32 +55,20 @@ const ChatComposer: React.FC<ChatComposerProps> = ({ placeholder, isStreaming, d
           aria-label={placeholder}
           enterKeyHint="send"
           // 16px stops iOS from zooming the page when the field is focused.
-          className="min-h-10 flex-1 resize-none bg-transparent py-2 text-base leading-6 text-slate-900 outline-none placeholder:text-slate-500 sm:text-[15px]"
+          className="field-sizing-fixed min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base leading-6 shadow-none focus-visible:ring-0 dark:bg-transparent sm:text-[15px]"
         />
         {isStreaming ? (
-          <button
-            type="button"
-            onClick={onStop}
-            title="Stop generating response"
-            aria-label="Stop generating response"
-            className="press grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-slate-950 text-white hover:bg-slate-800"
-          >
-            <Square className="pop h-3.5 w-3.5 fill-current" aria-hidden="true" />
-          </button>
+          <Button type="button" size="icon" onClick={onStop} title="Stop generating response" aria-label="Stop generating response" className="shrink-0">
+            <Square className="pop size-3.5 fill-current" aria-hidden="true" />
+          </Button>
         ) : (
-          <button
-            type="submit"
-            disabled={!canSend}
-            title="Send"
-            aria-label="Send"
-            className="press grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
-          >
-            <ArrowUp className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-          </button>
+          <Button type="submit" variant="brand" size="icon" disabled={!canSend} title="Send" aria-label="Send" className="shrink-0">
+            <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden="true" />
+          </Button>
         )}
       </div>
       {text.length > MAX_LENGTH - 200 && (
-        <p className="mt-1 text-right text-xs font-semibold tabular-nums text-slate-600" aria-live="polite">
+        <p className="mt-1 text-right text-xs font-medium tabular-nums text-muted-foreground" aria-live="polite">
           {text.length} / {MAX_LENGTH}
         </p>
       )}

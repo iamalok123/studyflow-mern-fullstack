@@ -11,7 +11,7 @@ const nodeTypes = { mindmapCenter: CenterNode, mindmapBranch: BranchNode };
 const FIT = { padding: 0.08 };
 /** On a phone the whole map would be too small to read, so it opens on the centre instead. */
 const OPENING = { ...FIT, minZoom: 0.36 };
-const KEY = 'rounded border border-slate-200 bg-slate-100 px-1 font-mono';
+const KEY = 'rounded border border-border bg-slate-100 px-1 font-mono';
 
 const Flow: React.FC<{ mindmap: any }> = ({ mindmap }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -90,7 +90,7 @@ const Flow: React.FC<{ mindmap: any }> = ({ mindmap }) => {
         onZoomIn={() => zoomIn({ duration: 250 })}
         onZoomOut={() => zoomOut({ duration: 250 })}
       />
-      <p className="absolute top-3 left-3 z-10 hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 md:flex">
+      <p className="absolute top-3 left-3 z-10 hidden items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-medium text-slate-600 md:flex">
         <kbd className={KEY}>+</kbd>
         <kbd className={KEY}>-</kbd>
         Zoom
@@ -105,7 +105,7 @@ const Flow: React.FC<{ mindmap: any }> = ({ mindmap }) => {
         fitViewOptions={OPENING}
         minZoom={0.1}
         maxZoom={2}
-        className="bg-[#F7FAF9]"
+        className="bg-background"
       >
         <Background color="#ccc" gap={24} size={2} />
       </ReactFlow>

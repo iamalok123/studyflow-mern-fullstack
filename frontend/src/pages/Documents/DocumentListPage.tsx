@@ -125,7 +125,7 @@ const DocumentListPage = () => {
                   type='button'
                   onClick={() => setStatus(option)}
                   aria-pressed={status === option}
-                  className={`press h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${status === option ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'}`}
+                  className={`press h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${status === option ? 'border-primary bg-primary text-white' : 'border-border bg-white text-slate-700 hover:border-emerald-300'}`}
                 >
                   {option} <span className='tabular-nums opacity-80'>{count}</span>
                 </button>
@@ -160,7 +160,7 @@ const DocumentListPage = () => {
 
       {isDragging && !isUploadOpen && (
         <div className='animate-in fade-in pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-2xl border-4 border-dashed border-emerald-600 bg-emerald-50/95 duration-150'>
-          <p className='flex items-center gap-3 text-xl font-black text-emerald-900'>
+          <p className='flex items-center gap-3 text-xl font-bold text-emerald-900'>
             <FileUp className='h-7 w-7' aria-hidden='true' /> Drop your PDF to upload it
           </p>
         </div>
@@ -171,7 +171,7 @@ const DocumentListPage = () => {
       </Modal>
 
       <ConfirmDialog isOpen={!!toDelete} onClose={() => setToDelete(null)} onConfirm={handleDelete} title='Delete this document?' confirmText='Delete'>
-        <strong className='text-slate-950'>{toDelete?.title}</strong> and its flashcards, quizzes and chat will be deleted. This cannot be undone.
+        <strong className='text-foreground'>{toDelete?.title}</strong> and its flashcards, quizzes and chat will be deleted. This cannot be undone.
       </ConfirmDialog>
     </div>
   )

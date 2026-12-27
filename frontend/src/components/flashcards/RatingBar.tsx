@@ -28,7 +28,7 @@ const RatingBar: React.FC<RatingBarProps> = ({ card, onRate, disabled = false })
           title={`Next review in ${days} ${days === 1 ? 'day' : 'days'} (press ${index + 1})`}
           className={`press flex flex-col items-center rounded-xl border px-2 py-2.5 transition-[background-color,opacity] disabled:cursor-not-allowed disabled:opacity-45 ${style}`}
         >
-          <span className="text-sm font-black">{label}</span>
+          <span className="text-sm font-bold">{label}</span>
           <span className="text-xs font-semibold tabular-nums">{days}d</span>
         </button>
       );

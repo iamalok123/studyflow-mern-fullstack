@@ -41,7 +41,7 @@ const WeekSection = () => {
             <div className='pointer-events-none absolute -top-24 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-emerald-500/25 blur-3xl' />
             <h2 className='relative text-3xl font-bold tracking-tight text-balance sm:text-4xl'>Your next exam starts with one PDF.</h2>
             <p className='relative mx-auto mt-4 max-w-lg text-slate-300'>Create a free account and upload your first document in under a minute.</p>
-            <Button asChild size='lg' className='group relative mt-8 bg-white text-slate-950 hover:bg-emerald-50'>
+            <Button asChild size='lg' className='group relative mt-8 bg-white text-foreground hover:bg-emerald-50'>
               <Link to={isAuthenticated ? '/dashboard' : '/register'}>
                 {isAuthenticated ? 'Open your dashboard' : 'Create free account'}
                 <ArrowRight className='transition-transform duration-200 group-hover:translate-x-0.5' />

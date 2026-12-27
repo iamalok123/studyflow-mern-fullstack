@@ -23,7 +23,7 @@ const RecentActivity: React.FC<{ items: ActivityItem[] }> = ({ items }) => (
             </span>
             <p className='min-w-0 flex-1 truncate text-sm font-medium text-slate-600'>
               {describe(item)}
-              <span className='font-bold text-slate-950'>{item.title}</span>
+              <span className='font-bold text-foreground'>{item.title}</span>
             </p>
             <time dateTime={item.at} className='shrink-0 text-xs font-medium text-slate-600'>{timeAgo(item.at)}</time>
           </Link>

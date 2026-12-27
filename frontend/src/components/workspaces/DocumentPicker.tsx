@@ -8,7 +8,7 @@ interface DocumentPickerProps {
 }
 
 const DocumentPicker: React.FC<DocumentPickerProps> = ({ documents, selected, onChange }) => (
-  <div className='max-h-56 space-y-1.5 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-slate-50 p-2'>
+  <div className='max-h-56 space-y-1.5 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-slate-50 p-2'>
     {documents.map((item) => {
       const isSelected = selected.includes(item._id);
       return (

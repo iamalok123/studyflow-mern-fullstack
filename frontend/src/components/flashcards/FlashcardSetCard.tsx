@@ -21,10 +21,10 @@ const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({ flashcardSet, onDel
     <article className="group app-panel app-panel-hover relative flex flex-col gap-5 p-5" onPointerEnter={() => preloadRoute(path)}>
       <div className="flex items-start gap-4">
         <ProgressRing value={percent} label={`${title} reviewed`} size={60} stroke={6} color="var(--color-card)">
-          <span className="text-xs font-black text-slate-900 tabular-nums">{percent}%</span>
+          <span className="text-xs font-bold text-slate-900 tabular-nums">{percent}%</span>
         </ProgressRing>
         <div className="min-w-0 flex-1 pr-7">
-          <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-950">
+          <h3 className="line-clamp-2 text-base font-bold leading-snug text-foreground">
             {/* The stretched link makes the whole card one click target. */}
             <Link to={path} state={{ from: context }} className="after:absolute after:inset-0 after:rounded-2xl">
               {title}

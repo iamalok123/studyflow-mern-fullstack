@@ -17,7 +17,7 @@ const QuestionReview: React.FC<{ result: QuestionResult }> = ({ result }) => (
       {result.isCorrect ? <Check className="h-4 w-4" strokeWidth={3} /> : <X className="h-4 w-4" strokeWidth={3} />}
       Question {result.questionIndex + 1}: {result.isCorrect ? 'correct' : 'incorrect'}
     </p>
-    <h3 className="mb-4 mt-2 text-lg font-bold leading-relaxed text-slate-950">{result.question}</h3>
+    <h3 className="mb-4 mt-2 text-lg font-bold leading-relaxed text-foreground">{result.question}</h3>
     <ul className="space-y-2">
       {result.options.map((option, index) => {
         const isAnswer = option === result.correctAnswer;
@@ -30,7 +30,7 @@ const QuestionReview: React.FC<{ result: QuestionResult }> = ({ result }) => (
                 ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
                 : isMistake
                   ? 'border-rose-300 bg-rose-50 text-rose-950'
-                  : 'border-slate-200 text-slate-700'
+                  : 'border-border text-slate-700'
             }`}
           >
             {option}
@@ -40,8 +40,8 @@ const QuestionReview: React.FC<{ result: QuestionResult }> = ({ result }) => (
       })}
     </ul>
     {result.explanation && (
-      <div className="mt-4 rounded-xl bg-[#EEF6F2] p-4 text-sm leading-relaxed text-slate-800">
-        <p className="mb-1 font-bold text-slate-950">Why</p>
+      <div className="mt-4 rounded-xl bg-secondary p-4 text-sm leading-relaxed text-slate-800">
+        <p className="mb-1 font-bold text-foreground">Why</p>
         {result.explanation}
       </div>
     )}

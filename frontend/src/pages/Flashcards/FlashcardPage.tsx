@@ -492,7 +492,7 @@ const FlashcardPage = () => {
               <dt className='font-semibold text-slate-800'>{action}</dt>
               <dd className='flex gap-1.5'>
                 {keys.map((key) => (
-                  <kbd key={key} className='min-w-7 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-center font-sans text-xs font-bold text-slate-700'>{key}</kbd>
+                  <kbd key={key} className='min-w-7 rounded-md border border-border bg-slate-50 px-2 py-1 text-center font-sans text-xs font-bold text-slate-700'>{key}</kbd>
                 ))}
               </dd>
             </div>

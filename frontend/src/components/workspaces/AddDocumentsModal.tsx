@@ -62,7 +62,7 @@ const PickExisting: React.FC<PickExistingProps> = ({ onClose, onAdd, existingDoc
       ) : visible.length ? (
         <DocumentPicker documents={visible} selected={selected} onChange={setSelected} />
       ) : !problem && (
-        <p className='rounded-2xl border border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm font-medium text-slate-600'>
+        <p className='rounded-2xl border border-border bg-slate-50 px-4 py-10 text-center text-sm font-medium text-slate-600'>
           {!data?.length
             ? 'You have no documents yet. Upload one to get started.'
             : available.length ? 'No documents match your search.' : 'All your documents are already in this workspace.'}
@@ -115,7 +115,7 @@ const AddDocumentsModal: React.FC<AddDocumentsModalProps> = ({ isOpen, onClose, 
             onClick={() => setTab(value)}
             disabled={isUploading}
             aria-pressed={tab === value}
-            className={`h-10 rounded-xl text-sm font-bold transition-colors duration-200 ${tab === value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600 hover:text-slate-950'}`}
+            className={`h-10 rounded-xl text-sm font-bold transition-colors duration-200 ${tab === value ? 'bg-white text-foreground shadow-sm' : 'text-slate-600 hover:text-foreground'}`}
           >
             {label}
           </button>

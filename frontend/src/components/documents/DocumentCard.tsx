@@ -41,7 +41,7 @@ const DocumentCard: React.FC<DocumentCardProps> = ({ document, onDelete, index =
         </button>
       </div>
 
-      <h3 className='line-clamp-2 min-h-12 text-base font-bold leading-6 text-slate-950 wrap-anywhere'>
+      <h3 className='line-clamp-2 min-h-12 text-base font-bold leading-6 text-foreground wrap-anywhere'>
         {/* The link covers the whole card, so the card stays one target for mouse and keyboard. */}
         <Link to={path} className='after:absolute after:inset-0 after:rounded-2xl'>{document.title}</Link>
       </h3>

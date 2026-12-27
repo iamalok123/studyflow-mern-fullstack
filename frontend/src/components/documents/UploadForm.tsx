@@ -83,7 +83,7 @@ const UploadForm: React.FC<UploadFormProps> = ({ progress, onUpload, onCancel, i
           }}
           className={`flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-600 ${isDragging
             ? 'border-emerald-600 bg-emerald-100'
-            : 'border-emerald-300 bg-[#EEF6F2]/70 hover:border-emerald-500 hover:bg-emerald-50'}`}
+            : 'border-emerald-300 bg-secondary hover:border-emerald-500 hover:bg-emerald-50'}`}
         >
           <input
             type='file'

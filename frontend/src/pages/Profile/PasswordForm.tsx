@@ -35,7 +35,7 @@ const PasswordField: React.FC<PasswordFieldProps> = ({ label, value, onChange, p
         type='button'
         onClick={() => setIsVisible(!isVisible)}
         aria-label={`${isVisible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
-        className='absolute bottom-1 right-1 grid h-10 w-10 place-items-center rounded-lg text-slate-600 hover:text-slate-950'
+        className='absolute bottom-1 right-1 grid h-10 w-10 place-items-center rounded-lg text-slate-600 hover:text-foreground'
       >
         {isVisible ? <EyeOff className='h-5 w-5' aria-hidden='true' /> : <Eye className='h-5 w-5' aria-hidden='true' />}
       </button>

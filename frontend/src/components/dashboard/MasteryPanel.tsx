@@ -7,7 +7,7 @@ import Panel from './Panel';
 const Gauge: React.FC<{ value: number; label: string; detail: string; color: string }> = ({ value, label, detail, color }) => (
   <div className='flex flex-1 flex-col items-center text-center'>
     <ProgressRing value={value} label={label} size={128} stroke={12} color={color}>
-      <AnimatedNumber value={value} suffix='%' className='text-3xl font-black tracking-tight text-slate-950' />
+      <AnimatedNumber value={value} suffix='%' className='text-3xl font-bold tracking-tight text-foreground' />
     </ProgressRing>
     <p className='mt-3 text-sm font-bold text-slate-900'>{label}</p>
     <p className='text-xs font-medium text-slate-600'>{detail}</p>

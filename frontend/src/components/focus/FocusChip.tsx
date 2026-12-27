@@ -31,7 +31,7 @@ const FocusChip: React.FC = () => {
         aria-label={active ? `${label} timer, ${state.status}` : 'Focus timer'}
         className={`press flex h-10 items-center gap-2 rounded-full border px-3 text-sm font-bold ${active
           ? `border-current/25 bg-white ${tone}`
-          : 'border-slate-200 bg-white text-slate-700 hover:border-pink-300 hover:text-pink-700'}`}
+          : 'border-border bg-white text-slate-700 hover:border-pink-300 hover:text-pink-700'}`}
       >
         {active ? (
           <svg width='20' height='20' viewBox='0 0 20 20' className='-rotate-90' aria-hidden='true'>

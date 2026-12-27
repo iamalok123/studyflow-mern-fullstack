@@ -12,16 +12,16 @@ export const CenterNode = ({ data }: { data: any }) => (
   <div className="relative w-64">
     <Handle type="source" position={Position.Left} id="left" style={HIDDEN} />
     <Handle type="source" position={Position.Right} id="right" style={HIDDEN} />
-    <div className="pop relative flex flex-col items-center rounded-3xl bg-slate-950 px-6 py-5 text-center text-white shadow-xl shadow-slate-950/20">
+    <div className="pop relative flex flex-col items-center rounded-3xl bg-primary px-6 py-5 text-center text-white shadow-xl shadow-slate-950/20">
     <BrainCircuit className="mb-3 h-8 w-8 text-emerald-400" strokeWidth={2.2} aria-hidden="true" />
-    <h3 className="text-2xl leading-tight font-black wrap-anywhere">{data.label}</h3>
+    <h3 className="text-2xl leading-tight font-bold wrap-anywhere">{data.label}</h3>
     {data.hasChildren && (
       <button
         type="button"
         onClick={() => data.onToggleCollapse('root')}
         aria-expanded={!data.isCollapsed}
         aria-label={data.isCollapsed ? 'Show branches' : 'Hide branches'}
-        className={`${TOGGLE} -bottom-4 border-slate-200 text-slate-800`}
+        className={`${TOGGLE} -bottom-4 border-border text-slate-800`}
       >
         {data.isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
       </button>
@@ -31,8 +31,8 @@ export const CenterNode = ({ data }: { data: any }) => (
 );
 
 const SIZES = {
-  1: { card: 'w-72 p-4', text: 'text-2xl font-black text-slate-950' },
-  2: { card: 'w-60 bg-white p-3', text: 'text-base font-bold text-slate-950' },
+  1: { card: 'w-72 p-4', text: 'text-2xl font-bold text-foreground' },
+  2: { card: 'w-60 bg-white p-3', text: 'text-base font-bold text-foreground' },
   3: { card: 'w-48 bg-white p-3', text: 'text-sm font-semibold text-slate-700' },
 };
 

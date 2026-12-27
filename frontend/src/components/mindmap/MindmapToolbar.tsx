@@ -51,14 +51,14 @@ const MindmapToolbar: React.FC<MindmapToolbarProps> = ({ isExporting, onExport, 
           disabled={isExporting}
           title="Export Mindmap"
           aria-expanded={isOpen}
-          className="press flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shadow-sm hover:text-emerald-700 disabled:opacity-50"
+          className="press flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-bold text-slate-700 shadow-sm hover:text-emerald-700 disabled:opacity-50"
         >
           {isExporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
           {isExporting ? 'Exporting...' : 'Export'}
           <ChevronDown className="h-3.5 w-3.5" />
         </button>
         {isOpen && (
-          <div className="animate-in fade-in zoom-in-95 absolute right-0 z-30 mt-2 w-52 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg duration-150">
+          <div className="animate-in fade-in zoom-in-95 absolute right-0 z-30 mt-2 w-52 origin-top-right rounded-xl border border-border bg-white py-1.5 shadow-lg duration-150">
             {FORMATS.map(({ format, label, icon: Icon }) => (
               <button
                 key={format}
@@ -77,14 +77,14 @@ const MindmapToolbar: React.FC<MindmapToolbarProps> = ({ isExporting, onExport, 
         )}
       </div>
 
-      <div className="flex divide-x divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex divide-x divide-slate-200 overflow-hidden rounded-xl border border-border bg-white shadow-sm">
         {zoomControls.map(({ title, icon: Icon, onClick }) => (
           <button
             key={title}
             type="button"
             onClick={onClick}
             title={title}
-            className="grid h-9 w-9 cursor-pointer place-items-center text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+            className="grid h-9 w-9 cursor-pointer place-items-center text-slate-600 hover:bg-slate-50 hover:text-foreground"
           >
             <Icon className="h-3.5 w-3.5" />
           </button>

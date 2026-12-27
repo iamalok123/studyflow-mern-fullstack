@@ -105,7 +105,7 @@ const WorkspaceForm: React.FC<Omit<CreateWorkspaceModalProps, 'isOpen'>> = ({ on
               className={`press grid h-10 w-10 place-items-center rounded-full ${color === hex ? 'ring-2 ring-slate-950 ring-offset-2' : ''}`}
               style={{ backgroundColor: hex }}
             >
-              {color === hex && <Check className='pop h-5 w-5 text-slate-950' strokeWidth={3} aria-hidden='true' />}
+              {color === hex && <Check className='pop h-5 w-5 text-foreground' strokeWidth={3} aria-hidden='true' />}
             </button>
           ))}
         </div>
@@ -119,7 +119,7 @@ const WorkspaceForm: React.FC<Omit<CreateWorkspaceModalProps, 'isOpen'>> = ({ on
           ) : documents?.length ? (
             <DocumentPicker documents={documents} selected={documentIds} onChange={setDocumentIds} />
           ) : (
-            <p className='rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600'>You have no documents yet. You can add them to this workspace later.</p>
+            <p className='rounded-2xl border border-border bg-slate-50 p-4 text-sm text-slate-600'>You have no documents yet. You can add them to this workspace later.</p>
           )}
         </fieldset>
       )}

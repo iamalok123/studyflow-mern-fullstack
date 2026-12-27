@@ -47,7 +47,7 @@ export const Code = ({ className, children, ...props }: any) => {
 };
 
 export const Table = (props: any) => (
-  <div className="my-4 overflow-x-auto rounded-xl border border-slate-200">
+  <div className="my-4 overflow-x-auto rounded-xl border border-border">
     <table className="w-full border-collapse text-left text-sm" {...withoutNode(props)} />
   </div>
 );

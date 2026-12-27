@@ -53,7 +53,7 @@ const WorkspaceDocuments: React.FC<WorkspaceDocumentsProps> = ({ workspaceId, do
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-black text-slate-950">Documents</h3>
+          <h3 className="text-lg font-bold text-foreground">Documents</h3>
           <p className="text-sm text-slate-600">Chat, summary and quizzes draw on all of these</p>
         </div>
         <Button onClick={onAdd}>
@@ -73,7 +73,7 @@ const WorkspaceDocuments: React.FC<WorkspaceDocumentsProps> = ({ workspaceId, do
               <FileText className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <Link to={`/documents/${item._id}`} className="block truncate text-base font-bold text-slate-950 after:absolute after:inset-0">
+              <Link to={`/documents/${item._id}`} className="block truncate text-base font-bold text-foreground after:absolute after:inset-0">
                 {item.title}
               </Link>
               <p className="truncate text-xs font-medium text-slate-600">

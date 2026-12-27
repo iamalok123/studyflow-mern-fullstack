@@ -25,7 +25,7 @@ const Section: React.FC<SectionProps> = ({ icon: Icon, title, text, aside, index
         <Icon className='h-5 w-5' strokeWidth={2.25} aria-hidden='true' />
       </span>
       <div className='min-w-0 flex-1'>
-        <h2 className='text-lg font-black tracking-tight text-slate-950'>{title}</h2>
+        <h2 className='text-lg font-bold tracking-tight text-foreground'>{title}</h2>
         <p className='text-sm text-slate-600'>{text}</p>
       </div>
       {aside}
@@ -72,14 +72,14 @@ const ProfilePage = () => {
     <div className='app-page max-w-3xl space-y-6 pb-10'>
       <PageHeader title='Profile Settings' subtitle='Manage your account information and security' />
 
-      <div className='rise flex items-center gap-4 rounded-2xl bg-slate-950 p-5 text-white sm:gap-6 sm:p-8'>
-        <span className='pop grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-400 text-2xl font-black text-slate-950 sm:h-20 sm:w-20 sm:text-3xl'>
+      <div className='rise flex items-center gap-4 rounded-2xl bg-primary p-5 text-white sm:gap-6 sm:p-8'>
+        <span className='pop grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-400 text-2xl font-bold text-foreground sm:h-20 sm:w-20 sm:text-3xl'>
           {user?.profileImage
             ? <img src={user.profileImage} alt='' className='h-full w-full object-cover' referrerPolicy='no-referrer' />
             : (user?.username?.[0]?.toUpperCase() ?? <User aria-hidden='true' />)}
         </span>
         <div className='min-w-0'>
-          <p className='truncate text-xl font-black tracking-tight sm:text-2xl'>{user?.username}</p>
+          <p className='truncate text-xl font-bold tracking-tight sm:text-2xl'>{user?.username}</p>
           <p className='truncate text-sm text-slate-300'>{user?.email}</p>
           {user?.createdAt && <p className='mt-1 text-xs font-semibold text-emerald-300'>Studying here since {formatDate(user.createdAt)}</p>}
         </div>
@@ -104,7 +104,7 @@ const ProfilePage = () => {
               type='email'
               value={user?.email ?? ''}
               readOnly
-              className='h-12 w-full cursor-not-allowed rounded-xl border-2 border-slate-200 bg-slate-100 px-4 text-sm font-medium text-slate-600'
+              className='h-12 w-full cursor-not-allowed rounded-xl border-2 border-border bg-slate-100 px-4 text-sm font-medium text-slate-600'
             />
             <span className='mt-1.5 block text-xs text-slate-600'>Email cannot be changed</span>
           </label>

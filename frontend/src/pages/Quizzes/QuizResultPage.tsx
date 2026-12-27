@@ -36,10 +36,10 @@ const Results: React.FC<{ quiz: any; results: QuestionResult[] }> = ({ quiz, res
       <PageHeader title={`${quiz.title || 'Quiz'} Results`} />
       <section className="app-panel mb-8 flex flex-col items-center gap-6 p-6 sm:flex-row sm:gap-8 sm:p-8">
         <ProgressRing value={quiz.score} label="Score" size={148} stroke={12} color="var(--color-quiz)">
-          <AnimatedNumber value={quiz.score} suffix="%" className="text-3xl font-black text-slate-950" />
+          <AnimatedNumber value={quiz.score} suffix="%" className="text-3xl font-bold text-foreground" />
         </ProgressRing>
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <h2 className="text-2xl font-black text-slate-950">{headline(quiz.score)}</h2>
+          <h2 className="text-2xl font-bold text-foreground">{headline(quiz.score)}</h2>
           <p className="mt-1 text-sm text-slate-600">
             {correct} of {results.length} correct
             {mistakes.length > 0 && '. The questions you missed are worth reading first.'}
@@ -64,7 +64,7 @@ const Results: React.FC<{ quiz: any; results: QuestionResult[] }> = ({ quiz, res
       </section>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-black text-slate-950">Question by question</h2>
+        <h2 className="text-lg font-bold text-foreground">Question by question</h2>
         {mistakes.length > 0 && (
           <FilterPills
             label="Filter questions"

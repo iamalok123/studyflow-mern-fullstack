@@ -132,7 +132,7 @@ const StudyPanel: React.FC<StudyPanelProps> = ({ kind, scope, id, blockedReason 
       {!!items?.length && (
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-black text-slate-950">{config.heading}</h3>
+            <h3 className="text-lg font-bold text-foreground">{config.heading}</h3>
             <p className="text-sm text-slate-600">{config.subtitle}</p>
           </div>
           <Button onClick={() => setIsGenerateOpen(true)} disabled={Boolean(blockedReason)}>

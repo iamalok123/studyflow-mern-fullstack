@@ -79,10 +79,10 @@ const QuizRunner: React.FC<{ quiz: IQuizItem; from: string }> = ({ quiz, from })
             aria-current={i === index ? 'step' : undefined}
             className={`press h-9 min-w-9 rounded-lg px-2 text-xs font-bold tabular-nums transition-colors ${
               i === index
-                ? 'bg-slate-950 text-white'
+                ? 'bg-primary text-white'
                 : answers[i] !== undefined
                   ? 'bg-amber-200 text-amber-950 hover:bg-amber-300'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:border-amber-300'
+                  : 'border border-border bg-white text-slate-600 hover:border-amber-300'
             }`}
           >
             {i + 1}
@@ -98,7 +98,7 @@ const QuizRunner: React.FC<{ quiz: IQuizItem; from: string }> = ({ quiz, from })
         <p className="text-sm font-bold text-amber-800">
           Question {index + 1} of {total}
         </p>
-        <h2 className="mb-6 mt-2 text-xl font-bold leading-relaxed text-slate-950">{question.question}</h2>
+        <h2 className="mb-6 mt-2 text-xl font-bold leading-relaxed text-foreground">{question.question}</h2>
         <div className="space-y-3">
           {question.options.map((option, i) => {
             const selected = answers[index] === i;
@@ -106,13 +106,13 @@ const QuizRunner: React.FC<{ quiz: IQuizItem; from: string }> = ({ quiz, from })
               <label
                 key={i}
                 className={`press rise flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-600 ${
-                  selected ? 'border-amber-500 bg-amber-50' : 'border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/40'
+                  selected ? 'border-amber-500 bg-amber-50' : 'border-border bg-white hover:border-amber-300 hover:bg-amber-50/40'
                 }`}
                 style={{ '--i': i } as React.CSSProperties}
               >
                 <input type="radio" name={`question-${index}`} checked={selected} onChange={() => choose(index, i)} className="sr-only" />
                 <span
-                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-black transition-colors ${
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold transition-colors ${
                     selected ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >

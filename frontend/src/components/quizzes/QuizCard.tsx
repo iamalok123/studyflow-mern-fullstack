@@ -18,7 +18,7 @@ const QuizCard = ({ quiz, onDelete, context = 'sidebar' }) => {
       <div className="flex items-start gap-4">
         {done ? (
           <ProgressRing value={score} label="Score" size={60} stroke={6} color="var(--color-quiz)">
-            <span className="text-xs font-black text-slate-900 tabular-nums">{score}%</span>
+            <span className="text-xs font-bold text-slate-900 tabular-nums">{score}%</span>
           </ProgressRing>
         ) : (
           <span className="grid h-15 w-15 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700 transition-transform duration-300 group-hover:scale-105">
@@ -26,7 +26,7 @@ const QuizCard = ({ quiz, onDelete, context = 'sidebar' }) => {
           </span>
         )}
         <div className="min-w-0 flex-1 pr-7">
-          <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-950">
+          <h3 className="line-clamp-2 text-base font-bold leading-snug text-foreground">
             <Link to={path} state={{ from: context }} className="after:absolute after:inset-0 after:rounded-2xl">
               {title}
             </Link>

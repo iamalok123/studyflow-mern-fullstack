@@ -39,7 +39,7 @@ const FocusPopover: React.FC<FocusPopoverProps> = ({ isOpen, onClose, state, sec
           : 'animate-out fade-out zoom-out-95 fill-mode-forwards duration-150'}`}
       >
         <div className='flex items-baseline justify-between gap-3'>
-          <h2 className='text-base font-black text-slate-950'>Focus timer</h2>
+          <h2 className='text-base font-bold text-foreground'>Focus timer</h2>
           {data?.focus && <p className='text-xs font-semibold text-slate-600'>{formatMinutes(data.focus.todayMinutes)} today</p>}
         </div>
 
@@ -52,7 +52,7 @@ const FocusPopover: React.FC<FocusPopoverProps> = ({ isOpen, onClose, state, sec
             color={isBreak ? '#059669' : '#DB2777'}
           >
             <div>
-              <p className='text-4xl font-black tracking-tight tabular-nums text-slate-950'>{formatClock(secondsLeft)}</p>
+              <p className='text-4xl font-bold tracking-tight tabular-nums text-foreground'>{formatClock(secondsLeft)}</p>
               <p className='text-xs font-semibold text-slate-600'>{caption}</p>
             </div>
           </ProgressRing>
@@ -69,9 +69,9 @@ const FocusPopover: React.FC<FocusPopoverProps> = ({ isOpen, onClose, state, sec
                 aria-label={`${focus} minutes focus, ${rest} minutes break`}
                 className={`press rounded-xl border py-2 text-center ${state.focusMinutes === focus
                   ? 'border-pink-700 bg-pink-50 text-pink-800'
-                  : 'border-slate-200 text-slate-700 hover:border-pink-300'}`}
+                  : 'border-border text-slate-700 hover:border-pink-300'}`}
               >
-                <span className='block text-sm font-black'>{focus} min</span>
+                <span className='block text-sm font-bold'>{focus} min</span>
                 <span className='block text-xs font-medium'>{rest} min break</span>
               </button>
             ))}
