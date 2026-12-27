@@ -11,7 +11,7 @@ interface PanelProps {
 const Panel: React.FC<PanelProps> = ({ title, aside, className = '', index = 0, children }) => (
   <section className={`rise app-panel min-w-0 p-5 sm:p-6 ${className}`} style={{ '--i': index } as React.CSSProperties} aria-label={title}>
     <div className='mb-5 flex items-center justify-between gap-3'>
-      <h2 className='text-lg font-black tracking-tight text-slate-950'>{title}</h2>
+      <h2 className='text-lg font-semibold tracking-tight text-foreground'>{title}</h2>
       {aside}
     </div>
     {children}

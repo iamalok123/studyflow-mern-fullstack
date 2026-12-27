@@ -42,14 +42,14 @@ const toTiles = ({ overview, focus }: IDashboard): Tile[] => {
 const TileBody: React.FC<{ tile: Tile }> = ({ tile }) => (
   <>
     <div className='flex items-start justify-between gap-2'>
-      <span className='text-sm font-semibold leading-snug text-slate-600'>{tile.label}</span>
+      <span className='text-sm font-medium leading-snug text-muted-foreground'>{tile.label}</span>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-[rotate] duration-300 ease-out-soft group-hover:-rotate-6 ${tile.colors.icon}`}>
         <tile.icon className='h-5 w-5' strokeWidth={2.25} aria-hidden='true' />
       </span>
     </div>
     <div className='mt-auto pt-3'>
-      <AnimatedNumber value={tile.value} className='text-4xl font-black tracking-tight text-slate-950' />
-      <p className='mt-1 text-xs font-medium text-slate-600'>{tile.detail}</p>
+      <AnimatedNumber value={tile.value} className='text-4xl font-bold tracking-tight text-foreground' />
+      <p className='mt-1 text-xs font-medium text-muted-foreground'>{tile.detail}</p>
       {/* The track is always there so tiles in a row line up. */}
       <span className={`mt-3 block h-1.5 overflow-hidden rounded-full ${tile.share === undefined ? '' : 'bg-slate-100'}`} aria-hidden='true'>
         {tile.share !== undefined && <span className={`block h-full origin-left rounded-full transition-[scale] duration-700 ${tile.colors.bar}`} style={{ scale: `${tile.share} 1` }} />}

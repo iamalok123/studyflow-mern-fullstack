@@ -31,3 +31,26 @@ export const toActivity = (recent: IDashboard['recentActivity'] | undefined): Ac
 ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
 export const hasMastery = ({ overview }: IDashboard) => overview.totalFlashcards > 0 || overview.completedQuizzes > 0;
+
+export interface StreakSummary {
+  current: number;
+  best: number;
+  week: { date: string; studied: boolean }[];
+  studiedToday: boolean;
+}
+
+/** Streak facts for the dashboard, from consecutive days of activity that end today. */
+export const streakSummary = (activity: { date: string; count: number }[], current: number): StreakSummary => {
+  let best = current;
+  let run = 0;
+  for (const day of activity) {
+    run = day.count > 0 ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return {
+    current,
+    best,
+    week: activity.slice(-7).map((day) => ({ date: day.date, studied: day.count > 0 })),
+    studiedToday: (activity.at(-1)?.count ?? 0) > 0,
+  };
+};

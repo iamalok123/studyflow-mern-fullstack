@@ -40,8 +40,8 @@ const AppLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
   }, []);
 
   return (
-    <div className='flex h-dvh bg-[#F7FAF9] text-slate-900'>
-      <a href='#main' className='sr-only z-50 rounded-full bg-slate-950 px-4 py-2 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3'>
+    <div className='flex h-dvh bg-background text-foreground'>
+      <a href='#main' className='sr-only z-50 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3'>
         Skip to content
       </a>
       <DesktopSidebar collapsed={collapsed} onToggle={toggleCollapsed} />

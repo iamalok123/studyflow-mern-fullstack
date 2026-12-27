@@ -1,7 +1,9 @@
 import React, { useContext } from 'react'
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import LoadError from '../../components/common/LoadError'
 import { toActivity, hasMastery } from '../../components/dashboard/activity'
+import ActivityCard from '../../components/dashboard/ActivityCard'
 import ContinueLearning from '../../components/dashboard/ContinueLearning'
 import DashboardHero from '../../components/dashboard/DashboardHero'
 import DashboardSkeleton from '../../components/dashboard/DashboardSkeleton'
@@ -31,7 +33,7 @@ const DashboardPage = () => {
           error={error ?? { message: 'Upload a document or create a workspace to start tracking your progress.' }}
           onRetry={refresh}
         >
-          <Link to='/documents' className='app-secondary-action h-11'>Go to Documents</Link>
+          <Button asChild variant='outline'><Link to='/documents'>Go to Documents</Link></Button>
         </LoadError>
       </div>
     );
@@ -45,7 +47,10 @@ const DashboardPage = () => {
 
   return (
     <div className='app-page space-y-6 pb-10'>
-      <DashboardHero dashboard={dashboard} activity={activity} username={username} />
+      <div className='flex flex-col gap-5 lg:flex-row'>
+        <DashboardHero dashboard={dashboard} activity={activity} username={username} className='lg:flex-7' />
+        <ActivityCard activity={dashboard.activity ?? []} streak={dashboard.overview.studyStreak ?? 0} className='lg:flex-5' />
+      </div>
       <StatTiles dashboard={dashboard} />
 
       {activity.length === 0 && <StartLaunchpad />}
@@ -71,7 +76,7 @@ const DashboardPage = () => {
       {(activity.length > 0 || hasMastery(dashboard)) && (
         <div className='flex flex-col gap-5 lg:flex-row'>
           {activity.length > 0 && (
-            <Panel title='Recent Activity' className='lg:flex-7' index={8}>
+            <Panel title='Recent activity' className='lg:flex-7' index={8}>
               <RecentActivity items={activity.slice(0, 6)} />
             </Panel>
           )}
