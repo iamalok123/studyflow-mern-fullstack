@@ -1,27 +1,23 @@
-import Footer from "../../components/homeComponents/Footer";
-import LenisScroller from "../../components/homeComponents/LenisScroller";
-import NavBar from "../../components/homeComponents/NavBar";
-import AiCapabilitiesSection from "../../components/homeSection/AiCapabilitiesSection";
-import HeroSection from "../../components/homeSection/HeroSection";
-import CtaSection from "../../components/homeSection/CtaSection";
-import FeaturesGrid from "../../components/homeSection/FeaturesGrid";
-import OurTestimonialsSection from "../../components/homeSection/OurTestimonialsSection";
-import WhatWeDoSection from "../../components/homeSection/WhatWeDoSection";
+import PublicHeader from '@/components/home/PublicHeader';
+import SiteFooter from '@/components/home/SiteFooter';
+import HeroSection from '@/components/home/HeroSection';
+import HowItWorks from '@/components/home/HowItWorks';
+import FeaturesSection from '@/components/home/FeaturesSection';
+import TutorSection from '@/components/home/TutorSection';
+import WeekSection from '@/components/home/WeekSection';
 
 export default function Home() {
-    return (
-        <>
-            <LenisScroller />
-            <NavBar />
-            <main className="w-full overflow-x-hidden bg-[#F7FAF9]">
-                <HeroSection />
-                <WhatWeDoSection />
-                <FeaturesGrid />
-                <AiCapabilitiesSection />
-                <OurTestimonialsSection />
-                <CtaSection />
-            </main>
-            <Footer />
-        </>
-    );
+  return (
+    <div className='min-h-dvh bg-background'>
+      <PublicHeader />
+      <main className='overflow-x-clip'>
+        <HeroSection />
+        <HowItWorks />
+        <FeaturesSection />
+        <TutorSection />
+        <WeekSection />
+      </main>
+      <SiteFooter />
+    </div>
+  );
 }

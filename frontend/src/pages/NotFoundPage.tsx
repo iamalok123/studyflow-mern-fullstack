@@ -1,48 +1,26 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Home, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Compass, Home } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import BrandMark from '@/components/home/BrandMark';
 import { useAuth } from '../context/useAuth';
 
 const NotFoundPage = () => {
   const { isAuthenticated } = useAuth();
-
   return (
-    <div className='flex items-center justify-center min-h-screen app-bg'>
-      <div className='relative text-center px-6'>
-        <div className='inline-flex items-center justify-center w-20 h-20 rounded-2xl border border-lime-200 bg-lime-50 shadow-lg shadow-emerald-500/10 mb-6'>
-          <AlertTriangle className='w-10 h-10 text-amber-600' strokeWidth={1.5} />
+    <div className='flex min-h-dvh flex-col bg-background px-5 py-6 sm:px-10'>
+      <BrandMark />
+      <main className='rise mx-auto flex max-w-md flex-1 flex-col items-center justify-center text-center'>
+        <span className='grid h-14 w-14 place-items-center rounded-2xl border border-border bg-card text-emerald-700 shadow-xs'><Compass className='h-6 w-6' /></span>
+        <p className='mt-6 text-sm font-semibold text-emerald-700'>404</p>
+        <h1 className='mt-2 text-3xl font-bold tracking-tight text-foreground'>This page doesn't exist</h1>
+        <p className='mt-3 text-sm leading-6 text-muted-foreground'>The link may be old or mistyped. Let's get you back to studying.</p>
+        <div className='mt-8 flex flex-col gap-3 sm:flex-row'>
+          <Button asChild size='lg'>
+            <Link to={isAuthenticated ? '/dashboard' : '/'}><Home /> {isAuthenticated ? 'Go to dashboard' : 'Go home'}</Link>
+          </Button>
+          <Button size='lg' variant='outline' onClick={() => window.history.back()}><ArrowLeft /> Go back</Button>
         </div>
-
-        <h1 className='text-6xl font-black text-slate-950 mb-4'>
-          404
-        </h1>
-
-        <h2 className='text-xl font-black text-slate-950 tracking-tight mb-2'>
-          Page Not Found
-        </h2>
-
-        <p className='text-slate-500 text-sm max-w-md mx-auto mb-8'>
-          The page you're looking for doesn't exist or has been moved. Let's get you back on track.
-        </p>
-
-        <div className='flex items-center justify-center gap-3'>
-          <Link
-            to={isAuthenticated ? '/dashboard' : '/login'}
-            className='app-primary-action h-12'
-          >
-            <Home className='w-4 h-4' strokeWidth={2.5} />
-            {isAuthenticated ? 'Go to Dashboard' : 'Go to Login'}
-          </Link>
-
-          <button
-            onClick={() => window.history.back()}
-            className='app-secondary-action h-12'
-          >
-            <ArrowLeft className='w-4 h-4' strokeWidth={2.5} />
-            Go Back
-          </button>
-        </div>
-      </div>
+      </main>
     </div>
   );
 };
