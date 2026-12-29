@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, BrainCircuit, FileText, Trash2 } from 'lucide-react';
+import { BrainCircuit, FileText, Layers, Trash2 } from 'lucide-react';
 import { formatDate, formatFileSize, timeAgo } from '../../lib/format';
 import type { IDocumentItem } from '../../types/models';
 import { preloadOnIntent } from '../layout/preloadOnIntent';
@@ -48,16 +48,14 @@ const DocumentCard: React.FC<DocumentCardProps> = ({ document, onDelete, index =
 
       <div className='mt-3 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-semibold text-slate-600'>
         <span className={`rounded-full px-2.5 py-1 font-bold ${STATUS_STYLES[document.status] ?? 'bg-slate-100 text-slate-700'}`}>{document.status ?? 'Ready'}</span>
-        {!!flashcardCount && (
-          <span className='flex items-center gap-1'>
-            <BookOpen className='h-3.5 w-3.5 text-card' aria-hidden='true' /> {flashcardCount} <span className='sr-only'>flashcard sets</span>
+        <div role='group' aria-label='Study material' className='flex items-center divide-x divide-foreground/10 rounded-lg border border-foreground/10 bg-foreground/5 py-1 tabular-nums'>
+          <span className={`flex items-center gap-1.5 px-2.5 ${flashcardCount ? 'text-foreground' : 'text-muted-foreground'}`} title='Flashcard sets'>
+            <Layers className='h-3.5 w-3.5 text-indigo-600' strokeWidth={2.25} aria-hidden='true' /> {flashcardCount ?? 0} <span className='sr-only'>flashcard sets</span>
           </span>
-        )}
-        {!!quizCount && (
-          <span className='flex items-center gap-1'>
-            <BrainCircuit className='h-3.5 w-3.5 text-quiz' aria-hidden='true' /> {quizCount} <span className='sr-only'>quizzes</span>
+          <span className={`flex items-center gap-1.5 px-2.5 ${quizCount ? 'text-foreground' : 'text-muted-foreground'}`} title='Quizzes'>
+            <BrainCircuit className='h-3.5 w-3.5 text-amber-600' strokeWidth={2.25} aria-hidden='true' /> {quizCount ?? 0} <span className='sr-only'>quizzes</span>
           </span>
-        )}
+        </div>
         <span>{formatFileSize(document.fileSize)}</span>
       </div>
 

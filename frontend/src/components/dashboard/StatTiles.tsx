@@ -19,7 +19,7 @@ interface Tile {
 
 const COLORS = {
   doc: { icon: 'bg-emerald-50 text-doc', bar: 'bg-doc' },
-  card: { icon: 'bg-indigo-50 text-card', bar: 'bg-card' },
+  card: { icon: 'bg-indigo-50 text-deck', bar: 'bg-deck' },
   quiz: { icon: 'bg-amber-50 text-quiz', bar: 'bg-quiz' },
   focus: { icon: 'bg-pink-50 text-focus', bar: 'bg-focus' },
 };

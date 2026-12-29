@@ -107,7 +107,7 @@ const Flow: React.FC<{ mindmap: any }> = ({ mindmap }) => {
         maxZoom={2}
         className="bg-background"
       >
-        <Background color="#ccc" gap={24} size={2} />
+        <Background color="color-mix(in oklab, var(--foreground) 18%, transparent)" gap={24} size={2} />
       </ReactFlow>
     </div>
   );

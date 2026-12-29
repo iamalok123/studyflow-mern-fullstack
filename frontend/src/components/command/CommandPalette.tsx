@@ -44,7 +44,7 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return createPortal(
     <div className='fixed inset-0 z-50 flex items-start justify-center p-3 pt-[8dvh] sm:pt-[14dvh]'>
-      <div className='animate-in fade-in absolute inset-0 bg-slate-950/50 duration-150' onClick={onClose} aria-hidden='true' />
+      <div className='animate-in fade-in absolute inset-0 bg-black/50 duration-150' onClick={onClose} aria-hidden='true' />
       <div
         ref={panel}
         role='dialog'

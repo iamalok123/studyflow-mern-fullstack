@@ -12,7 +12,8 @@
   --color-accent: #14B8A6;
   /* Fixed meaning everywhere: documents, flashcards, quizzes, focus. Checked for colour-blind separation. */
   --color-doc: #059669;
-  --color-card: #6366F1;
+  /* Flashcards. Not named "card": that is the panel background colour. */
+  --color-deck: #6366F1;
   --color-quiz: #D97706;
   --color-focus: #DB2777;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -74,7 +75,7 @@
     @apply flex items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-600;
   }
   .app-primary-action {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm shadow-slate-950/10 transition-[background-color,scale] duration-200 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm shadow-slate-950/10 transition-[background-color,scale] duration-200 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .app-secondary-action {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-200 hover:border-emerald-300 hover:bg-accent/60 disabled:opacity-50 disabled:cursor-not-allowed;
@@ -381,8 +382,8 @@
   --card-foreground: #F5F5F5;
   --popover: #0A0A0A;
   --popover-foreground: #F5F5F5;
-  --primary: #FAFAFA;
-  --primary-foreground: #0A0A0A;
+  --primary: #10B981;
+  --primary-foreground: #022C22;
   --secondary: #141414;
   --secondary-foreground: #F5F5F5;
   --muted: #141414;
@@ -397,8 +398,8 @@
   --brand-strong: #10B981;
   --sidebar: #000000;
   --sidebar-foreground: #F5F5F5;
-  --sidebar-primary: #FAFAFA;
-  --sidebar-primary-foreground: #0A0A0A;
+  --sidebar-primary: #10B981;
+  --sidebar-primary-foreground: #022C22;
   --sidebar-accent: rgb(16 185 129 / 0.14);
   --sidebar-accent-foreground: #6EE7B7;
   --sidebar-border: rgb(255 255 255 / 0.10);

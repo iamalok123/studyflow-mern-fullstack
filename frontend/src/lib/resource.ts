@@ -31,10 +31,44 @@ const listeners = new Map<string, Set<() => void>>();
 // Bumped on sign-in and sign-out so a slow response for one account can never land in another's cache.
 let epoch = 0;
 
+/* The tab's session storage keeps the last answers, so a reload paints at once and then refreshes. */
+const STORE = 'studyflow:cache:';
+const MAX_STORED_CHARS = 200_000;
+
+const stored = (key: string): Snapshot => {
+  try {
+    const text = sessionStorage.getItem(STORE + key);
+    return text ? { ...EMPTY, data: JSON.parse(text) } : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+};
+
+const store = (key: string, data: unknown) => {
+  try {
+    const text = JSON.stringify(data);
+    if (text && text.length <= MAX_STORED_CHARS) sessionStorage.setItem(STORE + key, text);
+    else sessionStorage.removeItem(STORE + key);
+  } catch {
+    // A full or blocked store only means the next reload loads normally.
+  }
+};
+
+const clearStored = () => {
+  try {
+    for (const name of Object.keys(sessionStorage)) {
+      if (name.startsWith(STORE)) sessionStorage.removeItem(name);
+    }
+  } catch {
+    // Storage is unavailable, so there is nothing in it.
+  }
+};
+
 const getEntry = (key: string): Entry => {
   let entry = entries.get(key);
   if (!entry) {
-    entry = { snapshot: EMPTY, updatedAt: 0, promise: null, fetch: null };
+    // updatedAt 0 marks a restored answer as stale, so it is fetched again straight away.
+    entry = { snapshot: stored(key), updatedAt: 0, promise: null, fetch: null };
     entries.set(key, entry);
   }
   return entry;
@@ -42,6 +76,7 @@ const getEntry = (key: string): Entry => {
 
 const publish = (key: string, entry: Entry, next: Partial<Snapshot>) => {
   entry.snapshot = { ...entry.snapshot, ...next };
+  if ('data' in next) store(key, next.data);
   listeners.get(key)?.forEach((notify) => notify());
 };
 
@@ -104,6 +139,7 @@ export const invalidate = (...names: string[]) => {
 export const clearResources = () => {
   epoch += 1;
   entries.clear();
+  clearStored();
   listeners.forEach((set) => set.forEach((notify) => notify()));
 };
 
@@ -122,7 +158,7 @@ export const useResource = <T,>(query: Query<T> | null) => {
     },
     [key]
   );
-  const snapshot = useSyncExternalStore(subscribe, () => (key && entries.get(key)?.snapshot) || EMPTY) as Snapshot<T>;
+  const snapshot = useSyncExternalStore(subscribe, () => (key ? getEntry(key).snapshot : EMPTY)) as Snapshot<T>;
 
   useEffect(() => {
     if (query) load(query).catch(() => {});

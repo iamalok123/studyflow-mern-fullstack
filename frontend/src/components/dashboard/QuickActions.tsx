@@ -5,7 +5,7 @@ import { preloadOnIntent } from '../layout/preloadOnIntent';
 
 const ACTIONS = [
   { label: 'Ask a question', tab: 'Chat', icon: MessageCircle, color: 'text-doc' },
-  { label: 'Make flashcards', tab: 'Flashcards', icon: BookOpen, color: 'text-card' },
+  { label: 'Make flashcards', tab: 'Flashcards', icon: BookOpen, color: 'text-deck' },
   { label: 'Test yourself', tab: 'Quizzes', icon: BrainCircuit, color: 'text-quiz' },
   { label: 'Draw a mindmap', tab: 'Mindmap', icon: Network, color: 'text-doc' },
 ];

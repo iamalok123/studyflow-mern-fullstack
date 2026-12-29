@@ -135,7 +135,7 @@ const ReviewSetup: React.FC<ReviewSetupProps> = ({ review, onStart }) => {
           <p className='font-semibold text-foreground'>What the ratings mean</p>
           <dl className='mt-2 grid gap-1.5 text-muted-foreground'>
             <div><dt className='inline font-semibold text-rose-600'>Again</dt> <dd className='inline'>– forgot it. It comes back later in this session.</dd></div>
-            <div><dt className='inline font-semibold text-amber-600'>Hard</dt> <dd className='inline'>– got it, with effort. A short wait.</dd></div>
+            <div><dt className='inline font-semibold text-amber-700'>Hard</dt> <dd className='inline'>– got it, with effort. A short wait.</dd></div>
             <div><dt className='inline font-semibold text-emerald-600'>Good</dt> <dd className='inline'>– knew it. A longer wait.</dd></div>
             <div><dt className='inline font-semibold text-sky-600'>Easy</dt> <dd className='inline'>– instant. The longest wait.</dd></div>
           </dl>

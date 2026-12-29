@@ -27,7 +27,7 @@ const STEPS = [
     title: 'Review Flashcards',
     text: 'Reinforce key terms and formulas with cards made from your own notes.',
     action: 'Explore Decks',
-    tile: 'bg-card',
+    tile: 'bg-deck',
     link: 'text-indigo-800',
   },
 ];

@@ -29,7 +29,7 @@ const WorkspaceGlance: React.FC<WorkspaceGlanceProps> = ({ workspace, decks, qui
   const cards = decks?.reduce((sum, deck) => sum + deckStats(deck).total, 0);
   const figures = [
     { tab: 'documents', label: 'Documents', value: documents, line: documents ? 'In this workspace' : 'None yet', color: 'bg-doc' },
-    { tab: 'flashcards', label: 'Flashcards', value: cards ?? '–', line: decks ? cardsLine(decks) : 'Loading', color: 'bg-card' },
+    { tab: 'flashcards', label: 'Flashcards', value: cards ?? '–', line: decks ? cardsLine(decks) : 'Loading', color: 'bg-deck' },
     { tab: 'quizzes', label: 'Quizzes', value: quizzes?.length ?? '–', line: quizzes ? quizLine(quizzes) : 'Loading', color: 'bg-quiz' },
     {
       tab: 'summary',

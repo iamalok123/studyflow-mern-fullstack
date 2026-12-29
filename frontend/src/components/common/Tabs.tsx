@@ -72,7 +72,7 @@ const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className = '' }
               value={name}
               onPointerEnter={preload}
               onFocus={preload}
-              className='group relative z-10 min-h-10 shrink-0 flex-none gap-2 rounded-xl border-0 px-3.5 text-sm font-semibold text-muted-foreground shadow-none! hover:text-foreground data-active:bg-transparent! data-active:text-primary-foreground lg:flex-1'
+              className='group relative z-10 min-h-10 shrink-0 flex-none gap-2 rounded-xl border-0 px-3.5 text-sm font-semibold text-muted-foreground shadow-none! hover:text-foreground data-active:bg-transparent! data-active:text-primary-foreground dark:data-active:border-0 dark:data-active:text-primary-foreground lg:flex-1'
             >
               {Icon && <Icon className='h-4 w-4' strokeWidth={2.25} aria-hidden='true' />}
               {label}

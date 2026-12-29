@@ -20,7 +20,7 @@ const FlashcardSetCard: React.FC<FlashcardSetCardProps> = ({ flashcardSet, onDel
   return (
     <article className="group app-panel app-panel-hover relative flex flex-col gap-5 p-5" onPointerEnter={() => preloadRoute(path)}>
       <div className="flex items-start gap-4">
-        <ProgressRing value={percent} label={`${title} reviewed`} size={60} stroke={6} color="var(--color-card)">
+        <ProgressRing value={percent} label={`${title} reviewed`} size={60} stroke={6} color="var(--color-deck)">
           <span className="text-xs font-bold text-slate-900 tabular-nums">{percent}%</span>
         </ProgressRing>
         <div className="min-w-0 flex-1 pr-7">

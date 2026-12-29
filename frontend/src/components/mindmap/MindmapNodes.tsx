@@ -13,7 +13,7 @@ export const CenterNode = ({ data }: { data: any }) => (
     <Handle type="source" position={Position.Left} id="left" style={HIDDEN} />
     <Handle type="source" position={Position.Right} id="right" style={HIDDEN} />
     <div className="pop relative flex flex-col items-center rounded-3xl bg-primary px-6 py-5 text-center text-white shadow-xl shadow-slate-950/20">
-    <BrainCircuit className="mb-3 h-8 w-8 text-emerald-400" strokeWidth={2.2} aria-hidden="true" />
+    <BrainCircuit className="mb-3 h-8 w-8 text-emerald-400 dark:text-primary-foreground" strokeWidth={2.2} aria-hidden="true" />
     <h3 className="text-2xl leading-tight font-bold wrap-anywhere">{data.label}</h3>
     {data.hasChildren && (
       <button
