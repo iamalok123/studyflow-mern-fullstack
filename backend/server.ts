@@ -6,7 +6,7 @@ import errorHandler from "./middlewares/errorHandler.js";
 import securityHeaders from "./middlewares/securityHeaders.js";
 import { createRateLimiter } from "./middlewares/rateLimiter.js";
 import { validateEnv } from "./utils/env.js";
-import connectDB, { getDbStatus, getDbDetailedStatus } from "./config/db.js";
+import connectDB, { getDbStatus, publicDbStatus } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import documentRoutes from "./routes/documentRoutes.js";
 import flashcardRoutes from "./routes/flashcardRoutes.js";
@@ -146,10 +146,10 @@ app.get("/api/health", async (_req: Request, res: Response) => {
   try {
     await connectDB();
   } catch {
-    // Non-fatal: detailed error captured in getDbDetailedStatus()
+    // Non-fatal: connectDB logs the reason
   }
 
-  const dbInfo = getDbDetailedStatus();
+  const dbInfo = publicDbStatus();
   const isHealthy = dbInfo.status === "connected";
   res.status(isHealthy ? 200 : 503).json({
     success: isHealthy,

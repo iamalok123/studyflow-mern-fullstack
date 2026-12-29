@@ -390,7 +390,9 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
       });
 
       if (user) {
-        // Link Google account to existing local user
+        // Link Google account to existing local user. Sign-up does not verify email, so the old
+        // password may belong to someone else who registered this address first: drop it.
+        user.password = undefined;
         user.googleId = googleId;
         user.authProvider = "google";
         if (picture && (!user.profileImage || user.profileImage.includes("cdn-icons-png"))) {

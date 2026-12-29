@@ -97,6 +97,7 @@ describe("Document Controller Unit Tests", () => {
     it("saves the document instead of failing", async () => {
       vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
       const { default: Document } = await import("../models/Document.js");
+      vi.spyOn(Document, "exists").mockResolvedValue(null);
       const insertOne = vi.spyOn(Document.collection, "insertOne").mockResolvedValue({ acknowledged: true } as any);
       const { uploadDocument } = await import("../controllers/documentController.js");
       const res: any = { status: vi.fn().mockReturnThis(), json: vi.fn() };

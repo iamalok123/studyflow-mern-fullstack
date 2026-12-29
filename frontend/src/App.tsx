@@ -1,7 +1,9 @@
 import React, { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { useAuth } from './context/useAuth'
 import { pages } from './lib/routes'
+import PageErrorBoundary from './components/layout/PageErrorBoundary'
+import ScrollManager from './components/ScrollManager'
 
 const Home = lazy(() => import('./pages/Home/Home'));
 const LoginPage = lazy(() => import('./pages/Auth/LoginPage'));
@@ -28,10 +30,16 @@ const Blank = <div className='app-bg min-h-screen' role='status' aria-label='Loa
 
 const App = () => {
   const { loading } = useAuth();
+  const { pathname } = useLocation();
   if (loading) return Blank;
 
   // Signed-in pages load inside AppLayout's own Suspense; this one only covers the first visit and public pages.
+  // A failed public page must not blank the app. Signed-in pages share one key so the shell stays mounted.
+  const boundaryKey = ['/', '/login', '/register', '/terms', '/privacy'].includes(pathname) ? pathname : 'app';
+
   return (
+    <PageErrorBoundary key={boundaryKey}>
+    <ScrollManager />
     <Suspense fallback={Blank}>
       <Routes>
         <Route path='/' element={<Home />} />
@@ -59,6 +67,7 @@ const App = () => {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </PageErrorBoundary>
   )
 }
 

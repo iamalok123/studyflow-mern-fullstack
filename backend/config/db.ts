@@ -291,3 +291,6 @@ export const getDbDetailedStatus = (): {
 };
 
 export default connectDB;
+
+/** What anyone may see; host names and error text stay in the server logs. */
+export const publicDbStatus = (): { status: string } => ({ status: getDbStatus() });

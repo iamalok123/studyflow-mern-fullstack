@@ -92,6 +92,15 @@ export const uploadDocument = async ( req: Request, res: Response, next: NextFun
       });
     }
 
+    // Deleting a document deletes its file, so a file another account holds cannot be claimed.
+    if (await Document.exists({ cloudinaryPublicId: String(cloudinaryPublicId), userId: { $ne: req.user._id } })) {
+      return res.status(403).json({
+        success: false,
+        error: "This file belongs to another account.",
+        statusCode: 403,
+      });
+    }
+
     let extractedText = clientExtractedText || "";
     let message = "Document uploaded and indexed into vector database successfully.";
 

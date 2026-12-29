@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
-import { BrowserRouter } from 'react-router-dom'
+import AppRouter from './components/AppRouter'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { Toaster } from 'react-hot-toast'
 import { GoogleOAuthProvider } from '@react-oauth/google'
@@ -31,11 +31,20 @@ if (localStorage.getItem('token')) {
 } else {
   // Visitors are likely to sign in next: wake the API now so it is ready when they do.
   warmApi();
+  // Have the sign-in pages ready so Log in and Get started open at once.
+  const preloadAuth = () => {
+    import('./pages/Auth/LoginPage').catch(() => {});
+    import('./pages/Auth/RegisterPage').catch(() => {});
+  };
+  window.addEventListener('load', () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(preloadAuth, { timeout: 3000 });
+    else setTimeout(preloadAuth, 1500);
+  });
 }
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const app = (
-  <BrowserRouter>
+  <AppRouter>
     <ThemeProvider>
     <AuthProvider>
       <TooltipProvider delayDuration={250}>
@@ -44,7 +53,7 @@ const app = (
       </TooltipProvider>
     </AuthProvider>
     </ThemeProvider>
-  </BrowserRouter>
+  </AppRouter>
 );
 
 createRoot(document.getElementById('root')).render(
