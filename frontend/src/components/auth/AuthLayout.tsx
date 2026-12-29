@@ -54,7 +54,7 @@ const AuthLayout = ({ title, subtitle, children, footer }: AuthLayoutProps) => {
         <h2 className='mt-2 text-4xl leading-tight font-medium tracking-tight text-balance text-foreground xl:text-[2.75rem]'>
           <WordsIn text='Read it once. Remember it for the exam.' accent='Remember' delay={150} />
         </h2>
-        <StudyScene compact className='mt-4' />
+        <StudyScene compact className='mt-6' />
       </div>
     </aside>
   </div>
